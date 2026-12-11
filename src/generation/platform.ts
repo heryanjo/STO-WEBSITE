@@ -41,6 +41,12 @@ export type PlatformClientOptions = {
   fetch?: typeof fetch;
 };
 
+export type MediaUpload = {
+  uploadUrl: string;
+  publicUrl: string;
+  headers: Record<string, string>;
+};
+
 export function isModelId(model: string): boolean {
   return MODEL_ID.test(model) && !model.includes("..");
 }
@@ -52,7 +58,7 @@ export function createPlatformClient(options: PlatformClientOptions) {
 
   async function send(method: "GET" | "POST", path: string, body?: Record<string, unknown>) {
     const url = `${baseUrl}${path}`;
-    console.info("[platform] request", { method, url, body: body ?? null });
+    console.info("[platform] request", { method, url });
     const response = await fetchImpl(url, {
       method,
       headers: {
@@ -63,12 +69,24 @@ export function createPlatformClient(options: PlatformClientOptions) {
     });
 
     const payload = await readJson(response);
-    console.info("[platform] response", { method, url, status: response.status, body: payload });
+    console.info("[platform] response", { method, url, status: response.status });
     if (!response.ok) throw new PlatformError(response.status, payload);
     return payload;
   }
 
   return {
+    async createUpload(contentType: string): Promise<MediaUpload> {
+      const data = asRecord(await send("POST", "/files/generate-upload-url", { content_type: contentType }));
+      const uploadUrl = stringField(data, "upload_url");
+      const publicUrl = stringField(data, "public_url");
+      const uploadHeaders = asRecord(data.upload_headers);
+      if (!uploadUrl?.startsWith("https://") || !publicUrl?.startsWith("https://") ||
+          Object.keys(uploadHeaders).length === 0 ||
+          !Object.values(uploadHeaders).every((value) => typeof value === "string")) {
+        throw new PlatformError(502, { detail: "Invalid upload response from Higgsfield" });
+      }
+      return { uploadUrl, publicUrl, headers: uploadHeaders as Record<string, string> };
+    },
     async submit(model: string, input: Record<string, unknown>): Promise<QueuedGeneration> {
       if (!isModelId(model)) throw new PlatformError(400, { detail: "Invalid model" });
       return mapQueued(await send("POST", `/${model}`, input));

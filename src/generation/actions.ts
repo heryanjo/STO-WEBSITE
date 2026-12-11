@@ -12,7 +12,7 @@ import {
   encodeCredentials,
   parseCredentialInput,
 } from "./credentials";
-import { createPlatformClient } from "./platform";
+import { createPlatformClient, PlatformError } from "./platform";
 import type { StatusResult } from "./platform";
 import { toPlatform } from "./to-platform";
 
@@ -35,6 +35,28 @@ export async function clearPlatformCredentials() {
 
 export async function hasPlatformCredentials() {
   return (await readStoredCredentials()) !== null;
+}
+
+export async function createMediaUpload(contentType: string) {
+  const allowedTypes = [
+    "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif",
+    "video/mp4", "audio/wav", "audio/x-wav",
+  ];
+  if (!allowedTypes.includes(contentType)) {
+    return { error: "Choose a JPEG, PNG, WebP, GIF, MP4 or WAV file." };
+  }
+  try {
+    const upload = await createPlatformClient(await readCredentials()).createUpload(contentType);
+    return { upload };
+  } catch (caught) {
+    if (caught instanceof MissingCredentialsError) {
+      return { error: "Connect your Higgsfield API key before uploading." };
+    }
+    if (caught instanceof PlatformError) {
+      return { error: `Higgsfield could not prepare the upload (${caught.status}). Check your API key and try again.` };
+    }
+    return { error: "Could not prepare the upload. Please try again." };
+  }
 }
 
 export async function submitGeneration(plane: GenerationPlane) {
