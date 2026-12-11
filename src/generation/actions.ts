@@ -17,9 +17,15 @@ import type { StatusResult } from "./platform";
 import { toPlatform } from "./to-platform";
 
 export async function savePlatformCredentials(data: unknown) {
-  const { apiKey } = parseCredentialInput(data);
+  let credentials: ReturnType<typeof parseCredentialInput>;
+  try {
+    credentials = parseCredentialInput(data);
+  } catch {
+    return { error: "Paste the complete API key copied from open.higgsfield.ai without spaces." };
+  }
   const jar = await cookies();
-  jar.set(await platformCookieName(), encodeCredentials(apiKey), PLATFORM_KEY_COOKIE_OPTIONS);
+  jar.set(await platformCookieName(), encodeCredentials(credentials.apiKey), PLATFORM_KEY_COOKIE_OPTIONS);
+  return { error: null };
 }
 
 export async function clearPlatformCredentials() {
