@@ -16,3 +16,7 @@ tsconfig.tsbuildinfo
 # local tooling
 .taste-skill
 .claude
+/.wrangler/
+/.vinext/
+/.sites-runtime/
+.dev.vars*

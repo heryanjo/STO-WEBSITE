@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { getModel, parseSettings } from "./catalog";
 import type { GenerationPlane } from "./catalog/types";
@@ -19,12 +19,12 @@ import { toPlatform } from "./to-platform";
 export async function savePlatformCredentials(data: unknown) {
   const { apiKey } = parseCredentialInput(data);
   const jar = await cookies();
-  jar.set(PLATFORM_KEY_COOKIE, encodeCredentials(apiKey), PLATFORM_KEY_COOKIE_OPTIONS);
+  jar.set(await platformCookieName(), encodeCredentials(apiKey), PLATFORM_KEY_COOKIE_OPTIONS);
 }
 
 export async function clearPlatformCredentials() {
   const jar = await cookies();
-  jar.set(PLATFORM_KEY_COOKIE, "", { ...PLATFORM_KEY_COOKIE_OPTIONS, maxAge: 0 });
+  jar.set(await platformCookieName(), "", { ...PLATFORM_KEY_COOKIE_OPTIONS, maxAge: 0 });
 }
 
 export async function hasPlatformCredentials() {
@@ -61,7 +61,15 @@ export async function getGenerationStatuses(data: unknown): Promise<StatusResult
 
 async function readStoredCredentials() {
   const jar = await cookies();
-  return decodeCredentials(jar.get(PLATFORM_KEY_COOKIE)?.value);
+  return decodeCredentials(jar.get(await platformCookieName())?.value);
+}
+
+async function platformCookieName() {
+  if (process.env.NEXT_PUBLIC_STO_SITES !== "1") return PLATFORM_KEY_COOKIE;
+  const user = (await headers()).get("oai-authenticated-user-id");
+  if (!user) throw new Error("Sign in to use a platform key.");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(user));
+  return PLATFORM_KEY_COOKIE + "_" + Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
 
 async function readCredentials() {
