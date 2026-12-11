@@ -1,0 +1,1822 @@
+/* Black Owl Ai Studio — the look.
+
+   Thesis: a gallery window cut into a landscape. The studio is a framed stage
+   set into the scene it shows — crisp inside the frame, the same scene blurred
+   and pulled back outside it — and every instrument floats over that stage as
+   frosted glass. Gold belongs to the mark: it marks the brand, the current
+   choice and a run in flight, nothing else. Dawn is the light room, Night the
+   dark one; both are the same system with different tokens.
+
+   This file only restyles. Every behaviour, measurement and state the studio
+   had is still owned by openhiggsfield.css and the components; this layer is
+   loaded after it and wins by scope (.bo), never by removing a rule. */
+
+@property --bo-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* ---------- tokens ---------- */
+
+.ohf.bo {
+  /* Frame geometry */
+  --bo-gap: 16px;
+  --bo-band: 7px;
+  --bo-r: 36px;
+  --bo-notch-r: 22px;
+  --bo-rail-x: 18px;
+  --bo-left: 100px;
+
+  --font-serif: var(--font-bo-serif), "Cormorant Garamond", Georgia, serif;
+  --gold-1: #f1dca6;
+  --gold-2: #d6b77a;
+  --gold-3: #a8823a;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dawn — the light room. */
+.ohf.bo,
+.ohf.bo[data-theme="dawn"] {
+  --bg: #e9e3da;
+  --rail: rgba(255, 255, 255, 0.5);
+  --s1: rgba(255, 255, 255, 0.62);
+  --s2: rgba(251, 249, 245, 0.86);
+  --s3: rgba(28, 24, 18, 0.065);
+  --s4: rgba(28, 24, 18, 0.11);
+  --line: rgba(40, 32, 20, 0.09);
+  --line-2: rgba(40, 32, 20, 0.16);
+  --tx: #16171b;
+  --tx2: #45474e;
+  --tx3: #64666d;
+  --tx4: #6a6c73;
+  --tx-off: #a3a4a9;
+  --accent: #a8823a;
+  --accent-strong: #8e6c2c;
+  --accent-ink: #191306;
+  --accent-08: rgba(168, 130, 58, 0.1);
+  --accent-14: rgba(168, 130, 58, 0.17);
+  --accent-32: rgba(168, 130, 58, 0.42);
+  --shadow-1: 0 1px 2px rgba(48, 36, 18, 0.08);
+  --shadow-2: 0 6px 18px rgba(48, 36, 18, 0.08), 0 22px 54px rgba(48, 36, 18, 0.1);
+  --shadow-3: 0 12px 30px rgba(48, 36, 18, 0.12), 0 40px 100px rgba(48, 36, 18, 0.18);
+  --glint: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --danger: #b8402b;
+  --danger-bg: rgba(184, 64, 43, 0.09);
+  --danger-line: rgba(184, 64, 43, 0.3);
+
+  --frame: #f7f4ee;
+  --glass: rgba(255, 255, 255, 0.5);
+  --glass-strong: rgba(253, 251, 248, 0.74);
+  --glass-line: rgba(255, 255, 255, 0.72);
+  --glass-edge: rgba(40, 32, 20, 0.08);
+  --pop-bg: rgba(251, 249, 245, 0.9);
+  --thumb-bg: #17191e;
+  --thumb-ink: #e9cf96;
+  --cta-bg: linear-gradient(180deg, #2a2d35, #121418);
+  --cta-ink: #f7ecd2;
+  --cta-glyph: #e3c588;
+  --tip-bg: #17191e;
+  --tip-ink: #f5f1e8;
+  --focus: #8e6c2c;
+  --hero-ink: #14151a;
+
+  color-scheme: light;
+}
+
+/* Night — the dark room. */
+.ohf.bo[data-theme="night"] {
+  --bg: #07090e;
+  --rail: rgba(14, 17, 25, 0.5);
+  --s1: rgba(20, 24, 34, 0.6);
+  --s2: rgba(15, 18, 27, 0.88);
+  --s3: rgba(255, 255, 255, 0.07);
+  --s4: rgba(255, 255, 255, 0.12);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.15);
+  --tx: #f4efe4;
+  --tx2: #c7c2b8;
+  --tx3: #a19d95;
+  --tx4: #95918a;
+  --tx-off: #5e5c58;
+  --accent: #d6b77a;
+  --accent-strong: #ebd09a;
+  --accent-ink: #19140a;
+  --accent-08: rgba(214, 183, 122, 0.09);
+  --accent-14: rgba(214, 183, 122, 0.16);
+  --accent-32: rgba(214, 183, 122, 0.4);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-2: 0 6px 16px rgba(0, 0, 0, 0.32), 0 22px 54px rgba(0, 0, 0, 0.42);
+  --shadow-3: 0 12px 30px rgba(0, 0, 0, 0.45), 0 40px 100px rgba(0, 0, 0, 0.6);
+  --glint: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --danger: #ff9a85;
+  --danger-bg: rgba(255, 141, 120, 0.1);
+  --danger-line: rgba(255, 141, 120, 0.3);
+
+  --frame: #0e1118;
+  --glass: rgba(16, 20, 30, 0.5);
+  --glass-strong: rgba(14, 17, 26, 0.72);
+  --glass-line: rgba(255, 255, 255, 0.1);
+  --glass-edge: rgba(0, 0, 0, 0.3);
+  --pop-bg: rgba(14, 17, 26, 0.92);
+  --thumb-bg: linear-gradient(180deg, #ecd39e, #c9a35c);
+  --thumb-ink: #19140a;
+  --cta-bg: linear-gradient(180deg, #f0d9a3, #c9a35c);
+  --cta-ink: #19140a;
+  --cta-glyph: #19140a;
+  --tip-bg: #f4efe4;
+  --tip-ink: #14151a;
+  --focus: #e6c98f;
+  --hero-ink: #f6f1e7;
+
+  color-scheme: dark;
+}
+
+.ohf.bo {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  font-feature-settings: "ss01", "cv11";
+  transition: background-color 0.8s var(--ease-out);
+}
+.ohf.bo ::selection {
+  background: rgba(214, 183, 122, 0.38);
+  color: inherit;
+}
+.ohf.bo :focus-visible {
+  outline-color: var(--focus);
+}
+
+/* ---------- keyframes ---------- */
+
+@keyframes bo-scene-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* The slow breath of the picture: a long push-in that drifts toward the
+   horizon and back. Alternate, so it never snaps. */
+@keyframes bo-drift {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.15) translate3d(-2.2%, -1.4%, 0);
+  }
+}
+@keyframes bo-glow {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-14%, 8%, 0) scale(1.18);
+    opacity: 0.8;
+  }
+}
+@keyframes bo-frame-in {
+  from {
+    opacity: 0;
+    transform: scale(0.982);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bo-notch-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 -40% 0);
+  }
+}
+@keyframes bo-rail-in {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bo-word-up {
+  from {
+    transform: translateY(108%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes bo-shimmer {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 200% 50%;
+  }
+}
+@keyframes bo-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -8px;
+  }
+}
+@keyframes bo-marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+@keyframes bo-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes bo-spin {
+  to {
+    --bo-angle: 360deg;
+  }
+}
+@keyframes bo-tick {
+  from {
+    opacity: 0;
+    transform: translateY(-45%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bo-sweep {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+@keyframes bo-mark-sheen {
+  0%,
+  62% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(130%);
+  }
+}
+@keyframes bo-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bo-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- the field outside the frame ---------- */
+
+.bo-outer {
+  position: absolute;
+  inset: -60px;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bo-outer .bo-scene-img {
+  filter: blur(28px) saturate(1.12);
+}
+.bo-outer-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(233, 227, 218, 0.28);
+  transition: background-color 0.8s var(--ease-out);
+}
+.bo[data-theme="night"] .bo-outer-veil {
+  background: rgba(4, 6, 12, 0.55);
+}
+
+/* Each picture layer: cover, with the slow drift and its own crossfade in. */
+.bo-scene-img {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  will-change: transform, opacity;
+  animation:
+    bo-drift 48s ease-in-out infinite alternate,
+    bo-scene-in 1.8s var(--ease-out) both;
+  transition: filter 0.9s var(--ease-out);
+}
+.bo[data-theme="night"] .bo-stage-layers .bo-scene-img:not([data-nocturne]) {
+  filter: brightness(0.4) saturate(0.7) contrast(1.08);
+}
+.bo[data-theme="night"] .bo-outer .bo-scene-img:not([data-nocturne]) {
+  filter: blur(28px) brightness(0.4) saturate(0.7);
+}
+
+/* ---------- the frame ---------- */
+
+.bo .ohf-shell {
+  position: absolute;
+  inset: var(--bo-gap);
+  z-index: 1;
+  height: auto;
+  border: var(--bo-band) solid var(--frame);
+  border-radius: var(--bo-r);
+  background: var(--bg);
+  overflow: hidden;
+  box-shadow:
+    0 30px 80px rgba(30, 22, 10, 0.22),
+    0 8px 24px rgba(30, 22, 10, 0.12);
+  animation: bo-frame-in 0.9s var(--ease-out) both;
+  transition:
+    border-color 0.8s var(--ease-out),
+    background-color 0.8s var(--ease-out);
+}
+.bo[data-theme="night"] .ohf-shell {
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+/* The crisp scene inside the frame. */
+.bo-stage-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bo-stage-layers {
+  position: absolute;
+  inset: -4%;
+  transform: translate3d(calc(var(--px, 0) * -16px), calc(var(--py, 0) * -11px), 0);
+}
+.bo-stage-grade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(14, 24, 52, 0.55), rgba(6, 8, 16, 0.25) 60%, rgba(6, 8, 16, 0.6));
+  transition: opacity 0.9s var(--ease-out);
+}
+.bo[data-theme="night"] .bo-stage-grade {
+  opacity: 1;
+}
+/* A low sun by day, a lamp of amber by night — one soft light that wanders. */
+.bo-stage-glow {
+  position: absolute;
+  top: -30%;
+  right: -20%;
+  width: 70%;
+  height: 90%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 246, 226, 0.75), rgba(255, 238, 205, 0.18) 55%, transparent);
+  mix-blend-mode: soft-light;
+  animation: bo-glow 19s ease-in-out infinite alternate;
+  transform: translate3d(calc(var(--px, 0) * 22px), calc(var(--py, 0) * 14px), 0);
+}
+.bo[data-theme="night"] .bo-stage-glow {
+  background: radial-gradient(closest-side, rgba(255, 170, 90, 0.35), rgba(255, 150, 70, 0.08) 55%, transparent);
+  mix-blend-mode: screen;
+}
+.bo-motes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bo[data-theme="night"] .bo-motes {
+  mix-blend-mode: screen;
+}
+/* Legibility: a wash from the reading edge and the dock's edge, so type and
+   glass read over any scene without darkening the picture as a whole. */
+.bo-stage-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(247, 244, 238, 0.66) 0%, rgba(247, 244, 238, 0.32) 34%, rgba(247, 244, 238, 0) 62%),
+    linear-gradient(0deg, rgba(247, 244, 238, 0.5) 0%, rgba(247, 244, 238, 0) 30%);
+  transition: opacity 0.8s var(--ease-out);
+}
+.bo[data-theme="night"] .bo-stage-veil {
+  background:
+    linear-gradient(90deg, rgba(6, 8, 14, 0.7) 0%, rgba(6, 8, 14, 0.3) 38%, rgba(6, 8, 14, 0) 64%),
+    linear-gradient(0deg, rgba(6, 8, 14, 0.6) 0%, rgba(6, 8, 14, 0) 34%);
+}
+
+/* ---------- the notches ---------- */
+
+.bo .ohf-topbar {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: block;
+  padding: 0;
+  pointer-events: none;
+}
+.bo-notch {
+  position: absolute;
+  top: 0;
+  z-index: 31;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  background: var(--frame);
+  transition: background-color 0.8s var(--ease-out);
+}
+.bo-notch::before,
+.bo-notch::after {
+  content: "";
+  position: absolute;
+  width: var(--bo-notch-r);
+  height: var(--bo-notch-r);
+  pointer-events: none;
+}
+.bo-notch--brand {
+  left: 0;
+  gap: 11px;
+  padding: 8px 24px 12px 14px;
+  border-bottom-right-radius: var(--bo-notch-r);
+}
+.bo-notch--brand::before {
+  top: 0;
+  left: 100%;
+  background: radial-gradient(circle at 100% 100%, transparent calc(var(--bo-notch-r) - 0.5px), var(--frame) var(--bo-notch-r));
+}
+.bo-notch--brand::after {
+  top: 100%;
+  left: 0;
+  background: radial-gradient(circle at 100% 100%, transparent calc(var(--bo-notch-r) - 0.5px), var(--frame) var(--bo-notch-r));
+}
+.bo-notch--key {
+  right: 0;
+  padding: 7px 8px 10px 16px;
+  border-bottom-left-radius: var(--bo-notch-r);
+}
+.bo-notch--key::before {
+  top: 0;
+  right: 100%;
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--bo-notch-r) - 0.5px), var(--frame) var(--bo-notch-r));
+}
+.bo-notch--key::after {
+  top: 100%;
+  right: 0;
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--bo-notch-r) - 0.5px), var(--frame) var(--bo-notch-r));
+}
+.bo .bo-notch.ohf-enter-1 {
+  animation: bo-rise 0.7s var(--ease-out) 0.25s both;
+}
+
+/* The mark, with a band of light that crosses it every few seconds — masked
+   by the drawing itself, so only the gold lines catch it. */
+.bo-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #23262f, #0c0e13 70%);
+  box-shadow:
+    inset 0 0 0 1px rgba(214, 183, 122, 0.35),
+    0 6px 16px rgba(20, 16, 8, 0.25);
+}
+.bo-mark-art {
+  position: relative;
+  width: 72%;
+  height: 82%;
+  -webkit-mask: url("/brand/bo-mark-sm.png") center / contain no-repeat;
+  mask: url("/brand/bo-mark-sm.png") center / contain no-repeat;
+}
+.bo-mark-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.bo-mark-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 253, 240, 0.95) 50%, transparent 70%);
+  animation: bo-mark-sheen 5.5s var(--ease-out) 1.2s infinite;
+  transform: translateX(-130%);
+}
+.bo-wordmark {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+.bo-wordmark-name {
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--tx);
+}
+.bo-wordmark-sub {
+  margin-top: 4px;
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* The key: text, its lamp, and a round arrow that turns toward you on hover. */
+.bo .ohf-key {
+  height: 44px;
+  gap: 10px;
+  padding: 0 4px 0 6px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--tx);
+}
+.bo .ohf-key:hover {
+  background: transparent;
+}
+.bo-key-glyph {
+  display: flex;
+  color: var(--accent);
+}
+.bo .ohf-key svg {
+  color: inherit;
+}
+.bo .ohf-lamp {
+  width: 7px;
+  height: 7px;
+  background: var(--tx-off);
+  box-shadow: 0 0 0 3px var(--s3);
+}
+.bo .ohf-key[data-ready="true"] .ohf-lamp {
+  background: #4caf7a;
+}
+.bo .ohf-key[data-busy="true"] .ohf-lamp {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-14), 0 0 14px var(--accent);
+}
+.bo-key-go {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--cta-bg);
+  color: var(--cta-glyph);
+  box-shadow: var(--shadow-1);
+  transition:
+    transform 0.4s var(--ease-out),
+    box-shadow 0.3s ease;
+}
+.bo .ohf-key:hover .bo-key-go {
+  transform: rotate(45deg) scale(1.06);
+  box-shadow: var(--shadow-2);
+}
+.bo .ohf-key:active .bo-key-go {
+  transform: rotate(45deg) scale(0.94);
+}
+
+/* ---------- the rail ---------- */
+
+.bo-rail {
+  position: absolute;
+  left: var(--bo-rail-x);
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 32;
+  pointer-events: auto;
+}
+.bo .bo-rail.ohf-enter-1 {
+  animation: bo-rail-in 0.7s var(--ease-out) 0.35s both;
+}
+.bo .bo-rail .ohf-bar {
+  height: auto;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-2), 0 0 0 1px var(--glass-edge);
+}
+.bo .ohf-tabs {
+  flex-direction: column;
+  gap: 4px;
+}
+.bo .ohf-thumb {
+  top: 0;
+  bottom: auto;
+  height: var(--thumb-h);
+  transform: translate3d(var(--thumb-x), var(--thumb-y), 0);
+  border-radius: 999px;
+  background: var(--thumb-bg);
+  border: 0;
+  box-shadow: 0 6px 16px rgba(20, 16, 8, 0.25);
+  transition:
+    transform 0.5s var(--ease-slide),
+    width 0.5s var(--ease-slide),
+    height 0.5s var(--ease-slide),
+    opacity 0.2s ease;
+}
+.bo .ohf-tab {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--tx2);
+}
+.bo .ohf-tab svg {
+  display: block;
+  color: var(--tx2);
+  transition:
+    color 0.3s ease,
+    transform 0.3s var(--ease-out);
+}
+.bo .ohf-tab:hover svg {
+  color: var(--tx);
+  transform: scale(1.08);
+}
+.bo .ohf-tab:not([aria-selected="true"]):hover {
+  background: var(--s3);
+}
+.bo .ohf-tab[aria-selected="true"] svg {
+  color: var(--thumb-ink);
+}
+.bo .ohf-tab-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.bo-rail-rule {
+  display: block;
+  flex: none;
+  width: 22px;
+  height: 1px;
+  margin: 4px auto;
+  background: var(--line-2);
+}
+.bo-look {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bo-rail-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--tx2);
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s var(--ease-out);
+}
+.bo-rail-btn:hover,
+.bo-rail-btn[aria-expanded="true"] {
+  background: var(--s3);
+  color: var(--tx);
+}
+.bo-rail-btn:active {
+  transform: scale(0.92);
+}
+.bo-theme > span {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition:
+    opacity 0.45s var(--ease-out),
+    transform 0.6s var(--ease-out);
+}
+.bo-theme {
+  display: grid;
+}
+.bo-theme .bo-theme-moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+.bo-theme[data-night="true"] .bo-theme-sun {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
+}
+.bo-theme[data-night="true"] .bo-theme-moon {
+  opacity: 1;
+  transform: none;
+  color: var(--accent);
+}
+
+/* Rail tooltips open toward the stage. */
+.bo-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  translate: -4px -50%;
+  z-index: 40;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--tip-bg);
+  color: var(--tip-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: var(--shadow-2);
+  transition:
+    opacity 0.16s ease,
+    translate 0.2s var(--ease-out);
+}
+.bo-tip:hover::after,
+.bo-tip:focus-visible::after {
+  opacity: 1;
+  translate: 0 -50%;
+  transition-delay: 0.3s;
+}
+.bo-tip[aria-expanded="true"]::after {
+  content: none;
+}
+
+/* The scene panel */
+.bo-scenes {
+  position: absolute;
+  left: calc(100% + 18px);
+  bottom: -6px;
+  z-index: 45;
+  width: 312px;
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--pop-bg);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-3), 0 0 0 1px var(--glass-edge);
+  transform-origin: left bottom;
+  animation: bo-pop 0.28s var(--ease-out);
+}
+.bo-scenes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.bo-scenes-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--tx);
+}
+.bo-scenes-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tx2);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.bo-scenes-auto:hover {
+  background: var(--s3);
+  color: var(--tx);
+}
+.bo-scenes-auto-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tx-off);
+}
+.bo-scenes-auto[aria-pressed="true"] {
+  border-color: var(--accent-32);
+  background: var(--accent-08);
+  color: var(--tx);
+}
+.bo-scenes-auto[aria-pressed="true"] .bo-scenes-auto-dot {
+  background: var(--accent);
+  animation: ohf-pulse 2.4s ease-in-out infinite;
+}
+.bo-scenes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.bo-scenes-grid li:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+.bo-scene-opt {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 74px;
+  border-radius: 14px;
+  overflow: hidden;
+  text-align: left;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition:
+    transform 0.25s var(--ease-out),
+    box-shadow 0.25s ease;
+}
+.bo-scene-opt:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
+}
+.bo-scene-opt:active {
+  transform: scale(0.97);
+}
+.bo-scene-thumb {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transition: transform 0.5s var(--ease-out);
+}
+.bo-scene-opt:hover .bo-scene-thumb {
+  transform: scale(1.06);
+}
+.bo-scene-name {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--plate);
+  color: var(--plate-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+.bo-scene-opt[data-live] {
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    var(--shadow-1);
+}
+.bo-scene-check {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.bo-calm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--tx2);
+}
+.bo-calm input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.bo-calm-track {
+  position: relative;
+  width: 36px;
+  height: 22px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--s4);
+  transition: background 0.25s ease;
+}
+.bo-calm-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.3s var(--ease-out);
+}
+.bo-calm input:checked + .bo-calm-track {
+  background: var(--accent);
+}
+.bo-calm input:checked + .bo-calm-track .bo-calm-knob {
+  transform: translateX(14px);
+}
+.bo-calm input:focus-visible + .bo-calm-track {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- the clock on the frame's edge ---------- */
+
+.bo-clock {
+  position: absolute;
+  left: 26px;
+  bottom: 30px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  pointer-events: none;
+  color: var(--tx);
+  animation: bo-rise 0.8s var(--ease-out) 0.6s both;
+}
+.bo-clock-time {
+  display: inline-flex;
+  font-size: 22px;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.bo-clock-char {
+  display: inline-block;
+  animation: bo-tick 0.5s var(--ease-out);
+}
+.bo-clock-day {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tx3);
+}
+
+/* ---------- main, gallery and dock ---------- */
+
+.bo .ohf-main {
+  z-index: 1;
+}
+.bo .ohf-gallery {
+  --ohf-fade: 92px;
+  padding: 96px 30px calc(var(--ohf-dock-h, 138px) + 10px) var(--bo-left);
+}
+.bo .ohf-dock {
+  padding: 10px 30px 22px var(--bo-left);
+}
+.bo .ohf-composer-wrap {
+  max-width: 960px;
+}
+
+/* The composer: frosted glass with a gold thread that traces its edge while
+   you write, and runs while a generation is in flight. */
+.bo .ohf-composer {
+  --ctl-r: 999px;
+  position: relative;
+  border-radius: 30px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(26px) saturate(1.6);
+  backdrop-filter: blur(26px) saturate(1.6);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-3), 0 0 0 1px var(--glass-edge), var(--glint);
+}
+.bo .ohf-composer::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--bo-angle),
+    transparent 0 52%,
+    var(--gold-3) 66%,
+    var(--gold-1) 76%,
+    var(--gold-2) 82%,
+    transparent 94%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  animation: bo-spin 6s linear infinite;
+  transition: opacity 0.5s var(--ease-out);
+}
+.bo .ohf-composer:has(.ohf-prompt:focus) {
+  border-color: var(--glass-line);
+  box-shadow: var(--shadow-3), 0 0 0 1px var(--glass-edge), 0 0 0 5px var(--accent-08);
+}
+.bo .ohf-composer:has(.ohf-prompt:focus)::before {
+  opacity: 1;
+}
+.bo .ohf-dock:has(.ohf-generate[data-busy="true"]) .ohf-composer::before {
+  opacity: 1;
+  animation-duration: 2.2s;
+}
+.bo .ohf-prompt {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--tx);
+}
+.bo .ohf-composer-head {
+  padding: 12px 14px 2px;
+}
+.bo .ohf-composer-row {
+  padding: 2px 14px 14px;
+}
+
+/* Controls: pills, one family. */
+.bo .ohf-ctl,
+.bo .ohf-batch,
+.bo .ohf-attach {
+  border-color: var(--line-2);
+  background: rgba(255, 255, 255, 0.04);
+}
+.bo[data-theme="dawn"] .ohf-ctl,
+.bo[data-theme="dawn"] .ohf-batch,
+.bo[data-theme="dawn"] .ohf-attach {
+  background: rgba(255, 255, 255, 0.55);
+}
+.bo .ohf-ctl {
+  font-weight: 600;
+  padding: 0 14px;
+}
+.bo .ohf-ctl:hover,
+.bo .ohf-attach:hover:not(:disabled),
+.bo .ohf-batch:hover {
+  background: var(--s3);
+  transform: translateY(-1px);
+}
+.bo .ohf-ctl:active,
+.bo .ohf-attach:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.bo .ohf-ctl--model {
+  background: var(--thumb-bg) !important;
+  color: var(--thumb-ink);
+  border-color: transparent;
+  box-shadow: 0 6px 14px rgba(20, 16, 8, 0.18);
+}
+.bo .ohf-ctl--model .ohf-caret {
+  color: inherit;
+  opacity: 0.7;
+}
+.bo .ohf-ctl--model:hover {
+  filter: brightness(1.12);
+}
+.bo .ohf-attach {
+  border-radius: 50%;
+}
+.bo .ohf-batch-step {
+  border-radius: 50%;
+}
+
+/* The primary action: ink by day, gold by night, and a band of light that
+   crosses it on hover. */
+.bo .ohf-generate {
+  height: 42px;
+  padding: 0 8px 0 20px;
+  gap: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow:
+    0 10px 24px rgba(20, 16, 8, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition:
+    transform 0.25s var(--ease-out),
+    box-shadow 0.25s ease,
+    filter 0.2s ease;
+}
+.bo .ohf-generate::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 240, 200, 0.4), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+.bo .ohf-generate:hover:not(:disabled) {
+  filter: none;
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 30px rgba(20, 16, 8, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.bo .ohf-generate:hover:not(:disabled)::before {
+  animation: bo-sweep 0.9s var(--ease-out);
+}
+.bo .ohf-generate:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.bo .ohf-generate:disabled {
+  background: var(--s3);
+  color: var(--tx4);
+  box-shadow: none;
+}
+.bo .ohf-generate-glyph {
+  display: flex;
+  order: 3;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--cta-glyph);
+  transition: transform 0.35s var(--ease-out);
+}
+.bo[data-theme="night"] .ohf-generate-glyph {
+  background: rgba(25, 20, 10, 0.12);
+}
+.bo .ohf-generate:disabled .ohf-generate-glyph {
+  background: transparent;
+  color: inherit;
+}
+.bo .ohf-generate:hover:not(:disabled) .ohf-generate-glyph {
+  transform: translateY(-2px) rotate(0deg);
+}
+.bo .ohf-kbd {
+  background: rgba(255, 255, 255, 0.1);
+  font-weight: 600;
+}
+.bo[data-theme="night"] .ohf-kbd {
+  background: rgba(25, 20, 10, 0.12);
+}
+
+/* Tooltips on the composer read as ink on any scene. */
+.bo .ohf-tip[data-tip]::after {
+  background: var(--tip-bg);
+  color: var(--tip-ink);
+  border-color: transparent;
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+/* ---------- popovers, selection bar, banners ---------- */
+
+.bo .ohf-popover,
+.bo .ohf-selbar,
+.bo .ohf-undo,
+.bo .ohf-dialog-panel,
+.bo .ohf-viewer-side {
+  background: var(--pop-bg);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-3), 0 0 0 1px var(--glass-edge);
+}
+.bo .ohf-popover {
+  border-radius: 22px;
+}
+.bo .ohf-selbar {
+  border-radius: 999px;
+  padding: 8px 10px;
+}
+.bo .ohf-selact {
+  border-radius: 999px;
+  background: var(--s3);
+}
+.bo .ohf-selact:hover:not(:disabled) {
+  background: var(--s4);
+}
+.bo .ohf-selact:disabled {
+  background: transparent;
+}
+.bo .ohf-selact--quiet {
+  background: transparent;
+}
+.bo .ohf-undo {
+  border-radius: 999px;
+  padding-left: 18px;
+}
+.bo .ohf-undo-act,
+.bo .ohf-btn-solid,
+.bo .ohf-btn-quiet,
+.bo .ohf-btn-accent,
+.bo .ohf-keys-save,
+.bo .ohf-cta {
+  border-radius: 999px;
+}
+.bo .ohf-undo-drain {
+  background: linear-gradient(90deg, var(--gold-3), var(--gold-1));
+  opacity: 0.9;
+}
+.bo .ohf-alert {
+  border-radius: 20px;
+}
+.bo .ohf-opt,
+.bo .ohf-model-row,
+.bo .ohf-menu-row {
+  border-radius: 12px;
+}
+.bo .ohf-model-row[aria-current] {
+  background: var(--accent-08);
+  box-shadow: inset 0 0 0 1px var(--accent-32);
+}
+.bo .ohf-input {
+  border-radius: 14px;
+  background: var(--s1);
+}
+.bo .ohf-icon-btn {
+  border-radius: 50%;
+}
+.bo .ohf-icon-btn--ghost {
+  background: transparent;
+}
+.bo .ohf-keys-save,
+.bo .ohf-btn-accent:not([data-quiet="true"]),
+.bo .ohf-cta {
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+}
+.bo .ohf-keys-save:disabled,
+.bo .ohf-cta:disabled {
+  background: var(--s3);
+  color: var(--tx4);
+}
+.bo .ohf-keys-title {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Dialogs: the stage softens behind them rather than going black. */
+.bo dialog::backdrop {
+  background: rgba(30, 24, 14, 0.28);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+}
+.bo[data-theme="night"] dialog::backdrop {
+  background: rgba(2, 3, 7, 0.6);
+}
+.bo .ohf-dialog-panel {
+  border-radius: 28px;
+}
+.bo dialog.ohf-viewer::backdrop {
+  background: rgba(10, 9, 7, 0.78);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.bo .ohf-viewer-side {
+  border-radius: 28px;
+}
+.bo .ohf-viewer-figure {
+  border-radius: 22px;
+}
+.bo .ohf-viewer-prompt {
+  border-radius: 14px;
+}
+
+/* ---------- tiles ---------- */
+
+.bo .ohf-grid {
+  column-gap: 14px;
+}
+.bo .ohf-tile,
+.bo .ohf-skeleton {
+  border-radius: 22px;
+  background: var(--s1);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-2);
+}
+.bo .ohf-tile {
+  transition:
+    transform 0.35s var(--ease-out),
+    border-color 0.2s ease,
+    border-width 0.26s var(--ease-slide),
+    box-shadow 0.35s var(--ease-out);
+}
+.bo .ohf-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--glass-line);
+  box-shadow: var(--shadow-3);
+}
+.bo .ohf-tile-media {
+  transition:
+    transform 0.6s var(--ease-out),
+    filter 0.3s ease;
+}
+.bo .ohf-tile:hover .ohf-tile-media {
+  transform: scale(1.03);
+}
+.bo .ohf-tile[data-picked="true"] {
+  border-color: var(--accent);
+}
+.bo .ohf-tile-act {
+  border-radius: 50%;
+}
+.bo .ohf-tile-fact,
+.bo .ohf-tile-badge {
+  border-radius: 999px;
+}
+.bo .ohf-pick-box {
+  border-radius: 50%;
+}
+
+/* The wait: a gold band crossing frosted glass. */
+.bo .ohf-skeleton {
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.bo .ohf-skeleton::before {
+  background-image: linear-gradient(
+    100deg,
+    transparent 24%,
+    rgba(214, 183, 122, 0.32) 50%,
+    transparent 76%
+  );
+}
+.bo .ohf-skeleton-label {
+  color: var(--tx2);
+  font-weight: 650;
+}
+.bo .ohf-skeleton-clock {
+  font-size: 22px;
+  font-weight: 300;
+  color: var(--tx);
+}
+
+/* ---------- the empty stage: hero ---------- */
+
+.bo .ohf-empty.bo-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr);
+  align-items: end;
+  gap: clamp(24px, 4vw, 64px);
+  padding: 2vh 0 3vh;
+  place-items: initial;
+}
+.bo .bo-hero-copy {
+  align-items: flex-start;
+  text-align: left;
+  max-width: 660px;
+  gap: 14px;
+  padding: 0;
+  animation: none;
+  align-self: center;
+}
+.bo .bo-hero-title {
+  font-size: clamp(44px, 5.6vw, 92px);
+  font-weight: 300;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  color: var(--hero-ink);
+  text-wrap: balance;
+}
+.bo-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.bo-word-in {
+  display: inline-block;
+  animation: bo-word-up 1s var(--ease-out) calc(var(--i, 0) * 70ms + 0.35s) both;
+}
+.bo-hero-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  padding-right: 0.06em;
+  background: linear-gradient(100deg, var(--gold-3), var(--gold-2) 25%, var(--gold-1) 45%, var(--gold-3) 70%, var(--gold-2));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    bo-word-up 1s var(--ease-out) calc(var(--i, 0) * 70ms + 0.35s) both,
+    bo-shimmer 7s linear 1.4s infinite;
+}
+.bo[data-theme="dawn"] .bo-hero-accent {
+  background-image: linear-gradient(100deg, #8a6526, #a8823a 25%, #caa45a 45%, #8a6526 70%, #a8823a);
+}
+.bo .ohf-empty-hint {
+  max-width: 46ch;
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--tx2);
+  text-wrap: pretty;
+  animation: bo-rise 0.8s var(--ease-out) 0.75s both;
+}
+.bo .ohf-empty-starters {
+  max-width: 560px;
+  margin-top: 10px;
+  gap: 8px;
+}
+.bo .ohf-empty-starters li {
+  animation: bo-rise 0.7s var(--ease-out) calc(0.9s + var(--i, 0) * 90ms) both;
+}
+.bo .ohf-starter {
+  padding: 9px 14px 9px 9px;
+  border-radius: 18px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-1);
+  transition:
+    transform 0.3s var(--ease-out),
+    box-shadow 0.3s ease,
+    background 0.2s ease;
+}
+.bo .ohf-starter:hover {
+  background: var(--glass-strong);
+  border-color: var(--glass-line);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
+}
+.bo .ohf-starter:active {
+  transform: scale(0.99);
+}
+.bo .ohf-starter-thumb {
+  width: 62px;
+  border-radius: 12px;
+}
+.bo .ohf-starter-text {
+  color: var(--tx2);
+  font-weight: 500;
+}
+.bo .ohf-starter-go {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  justify-content: center;
+  align-items: center;
+  background: var(--cta-bg);
+  color: var(--cta-glyph);
+}
+
+/* The catalog card: a glass plate that floats a little. */
+.bo-hero-card {
+  align-self: end;
+  justify-self: end;
+  width: min(100%, 340px);
+  padding: 22px;
+  border-radius: 28px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--shadow-3), 0 0 0 1px var(--glass-edge);
+  animation:
+    bo-rise 0.9s var(--ease-out) 0.8s both,
+    bo-float 7s ease-in-out 1.8s infinite;
+}
+.bo-card-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.bo-card-count {
+  font-size: 72px;
+  font-weight: 200;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: var(--tx);
+  min-width: 2ch;
+}
+.bo-card-label {
+  padding-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--tx2);
+}
+.bo-card-split {
+  display: block;
+  margin-top: 18px;
+}
+.bo-card-bar {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--s4);
+}
+.bo-card-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--share) * 100%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gold-3), var(--gold-1));
+  transform-origin: left;
+  animation: bo-fill 1.4s var(--ease-out) 1.1s both;
+}
+.bo-card-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tx2);
+  font-variant-numeric: tabular-nums;
+}
+.bo-card-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.bo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.bo-dot--image {
+  background: var(--gold-2);
+}
+.bo-dot--video {
+  background: var(--s4);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.bo-card-marquee {
+  margin: 18px -22px -4px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+.bo-card-track {
+  display: flex;
+  width: max-content;
+  gap: 8px;
+  padding: 2px 0;
+  animation: bo-marquee 32s linear infinite;
+}
+.bo-hero-card:hover .bo-card-track {
+  animation-play-state: paused;
+}
+.bo-family {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--s3);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tx);
+  white-space: nowrap;
+}
+.bo-family .ohf-model-icon {
+  color: var(--accent);
+}
+
+/* ---------- Dawn overrides for values the base wrote in white ---------- */
+
+.bo[data-theme="dawn"] .ohf-assets-tab:not([aria-selected="true"]):hover,
+.bo[data-theme="dawn"] .ohf-selact--quiet:hover:not(:disabled) {
+  background: var(--s3);
+}
+.bo[data-theme="dawn"] .ohf-model-swatch,
+.bo[data-theme="dawn"] .ohf-asset,
+.bo[data-theme="dawn"] .ohf-model-row-swatch {
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.bo[data-theme="dawn"] .ohf-strip-remove {
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(40, 30, 15, 0.2), inset 0 0 0 1px var(--line-2);
+}
+.bo[data-theme="dawn"] .ohf-slider::-webkit-slider-thumb {
+  box-shadow: 0 1px 4px rgba(40, 30, 15, 0.3), 0 0 0 1px var(--line-2);
+}
+.bo[data-theme="dawn"] .ohf-skeleton::after {
+  opacity: 0.03;
+}
+
+/* ---------- calm: everything that moves on its own rests ---------- */
+
+.bo[data-calm] .bo-scene-img {
+  animation: bo-scene-in 1.2s var(--ease-out) both;
+  transform: scale(1.06);
+}
+.bo[data-calm] .bo-stage-glow,
+.bo[data-calm] .bo-mark-sheen,
+.bo[data-calm] .bo-hero-card,
+.bo[data-calm] .bo-card-track,
+.bo[data-calm] .bo-hero-accent,
+.bo[data-calm] .bo-scenes-auto-dot {
+  animation-play-state: paused;
+}
+.bo[data-calm] .bo-stage-layers,
+.bo[data-calm] .bo-stage-glow {
+  transform: none;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-height: 760px), (max-width: 1100px) {
+  .bo-clock {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) and (max-height: 1000px) {
+  .bo-hero-card {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .bo .ohf-empty.bo-hero {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    align-content: center;
+  }
+  .bo-hero-card {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 760px) {
+  .ohf.bo {
+    --bo-gap: 8px;
+    --bo-band: 5px;
+    --bo-r: 26px;
+    --bo-notch-r: 18px;
+  }
+  .bo-notch--brand {
+    gap: 8px;
+    padding: 6px 18px 9px 10px;
+  }
+  .bo-wordmark-name {
+    font-size: 18px;
+  }
+  .bo-wordmark-sub {
+    font-size: 8.5px;
+    letter-spacing: 0.26em;
+  }
+  .bo-notch--key {
+    padding: 6px 6px 8px 10px;
+  }
+  .bo .ohf-key {
+    gap: 8px;
+  }
+  /* The rail turns to run across the stage, under the notches. */
+  .bo-rail {
+    left: 50%;
+    top: 68px;
+    translate: -50% 0;
+  }
+  .bo .bo-rail.ohf-enter-1 {
+    animation-name: bo-rise;
+  }
+  .bo .bo-rail .ohf-bar,
+  .bo .ohf-tabs,
+  .bo-look {
+    flex-direction: row;
+  }
+  .bo-rail-rule {
+    width: 1px;
+    height: 22px;
+    margin: auto 2px;
+  }
+  .bo-tip::after {
+    content: none;
+  }
+  .bo-scenes {
+    position: fixed;
+    left: 50%;
+    top: 132px;
+    bottom: auto;
+    width: min(330px, calc(100vw - 32px));
+    translate: -50% 0;
+    transform-origin: top center;
+    animation-name: bo-rise;
+  }
+  .bo .ohf-gallery {
+    --ohf-fade: 130px;
+    padding: 136px 12px calc(var(--ohf-dock-h, 160px) + 8px) 12px;
+  }
+  .bo .ohf-dock {
+    padding: 10px 10px 12px;
+  }
+  .bo .ohf-composer {
+    border-radius: 24px;
+  }
+  .bo .ohf-empty.bo-hero {
+    padding-top: 0;
+    gap: 22px;
+  }
+  .bo .bo-hero-title {
+    font-size: clamp(38px, 11vw, 56px);
+  }
+  .bo .ohf-empty-hint {
+    font-size: 14.5px;
+  }
+  .bo-hero-card {
+    width: 100%;
+  }
+  .bo-stage-veil {
+    background: linear-gradient(180deg, rgba(247, 244, 238, 0.7), rgba(247, 244, 238, 0.35) 60%, rgba(247, 244, 238, 0.6));
+  }
+  .bo[data-theme="night"] .bo-stage-veil {
+    background: linear-gradient(180deg, rgba(6, 8, 14, 0.7), rgba(6, 8, 14, 0.35) 60%, rgba(6, 8, 14, 0.7));
+  }
+}
+
+@media (max-width: 560px) {
+  .bo .ohf-generate {
+    height: 46px;
+    justify-content: space-between;
+    padding: 0 8px 0 20px;
+  }
+}
+
+@media (max-width: 370px) {
+  .bo .ohf-tab,
+  .bo-rail-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .bo-wordmark-sub {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  .bo .ohf-tile:hover {
+    transform: none;
+  }
+}
+
+/* Reduced motion: the base already settles every animation; the scene layers
+   also stop drifting and the light stops wandering. */
+@media (prefers-reduced-motion: reduce) {
+  .bo-scene-img,
+  .bo-stage-glow,
+  .bo-mark-sheen,
+  .bo-card-track,
+  .bo-hero-card,
+  .bo-hero-accent {
+    animation: none !important;
+  }
+  .bo-word-in,
+  .bo-hero-accent {
+    transform: none;
+  }
+}
+
+/* A failed run on a narrow tile keeps its reason to two lines and its retry
+   on one, so the card never spills its own text. */
+@media (max-width: 760px) {
+  .bo .ohf-fail {
+    gap: 5px;
+    padding: 10px;
+  }
+  .bo .ohf-fail-why {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .bo .ohf-fail .ohf-btn-solid {
+    white-space: nowrap;
+    padding: 0 12px;
+  }
+}
