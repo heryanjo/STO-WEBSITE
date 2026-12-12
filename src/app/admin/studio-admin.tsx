@@ -194,8 +194,8 @@ export function AdminDashboard({ className }: { className: string }) {
                 min="2000-01"
                 max="2100-12"
                 value={month}
-                onChange={(event) => {
-                  if (event.target.value) setMonth(event.target.value);
+                onInput={(event) => {
+                  if (event.currentTarget.value) setMonth(event.currentTarget.value);
                 }}
               />
               <button
