@@ -1,0 +1,25 @@
+.bo .bo-templates {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: min(80dvh, 44rem);
+  overflow-y: auto;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  display: grid;
+  gap: 1rem;
+  background: var(--frame);
+  color: var(--tx);
+  border-radius: 1.4rem;
+}
+.bo-templates h2 { font: 500 2rem/1.12 var(--font-serif); }
+.bo-templates h3 { font-size: 1rem; overflow-wrap: anywhere; }
+.bo-templates p { color: var(--tx2); line-height: 1.5; }
+.bo-templates form, .bo-templates label { display: grid; gap: .6rem; }
+.bo-templates form { gap: 1rem; }
+.bo-templates .ohf-input { width: 100%; font: inherit; }
+.bo-templates textarea.ohf-input { height: auto; resize: vertical; min-height: 6rem; }
+.bo-templates .template-actions, .template-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.template-toolbar { justify-content: space-between; }
+.bo-templates .template-list { list-style: none; margin: 0; padding: 0; }
+.template-list li { display: grid; gap: .55rem; padding: .9rem 0; border-top: 1px solid var(--line-2); }
+.template-list p { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 6em; overflow: auto; }
+.bo-templates .template-error { color: var(--danger); }
+.bo-templates footer a { color: var(--tx2); text-decoration: underline; }
