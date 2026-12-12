@@ -56,13 +56,14 @@ export function createPlatformClient(options: PlatformClientOptions) {
   const fetchImpl = options.fetch ?? fetch;
   const auth = toAuthorizationHeader(options.apiKey);
 
-  async function send(method: "GET" | "POST", path: string, body?: Record<string, unknown>) {
+  async function send(method: "GET" | "POST", path: string, body?: Record<string, unknown>, extraHeaders?: Record<string, string>) {
     const url = `${baseUrl}${path}`;
     console.info("[platform] request", { method, url });
     const response = await fetchImpl(url, {
       method,
       headers: {
         Authorization: auth,
+        ...extraHeaders,
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
@@ -87,9 +88,10 @@ export function createPlatformClient(options: PlatformClientOptions) {
       }
       return { uploadUrl, publicUrl, headers: uploadHeaders as Record<string, string> };
     },
-    async submit(model: string, input: Record<string, unknown>): Promise<QueuedGeneration> {
+    async submit(model: string, input: Record<string, unknown>, idempotencyKey?: string): Promise<QueuedGeneration> {
       if (!isModelId(model)) throw new PlatformError(400, { detail: "Invalid model" });
-      return mapQueued(await send("POST", `/${model}`, input));
+      return mapQueued(await send("POST", `/${model}`, input,
+        idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined));
     },
     async status(requestId: string): Promise<GenerationStatus> {
       if (!requestId) throw new PlatformError(400, { detail: "Missing request id" });
