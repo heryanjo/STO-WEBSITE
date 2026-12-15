@@ -45,6 +45,9 @@ export function Viewer({
   onReuse,
   onFavorite,
   onDelete,
+  onArchive,
+  onKeepForever,
+  onRemoveManaged,
   onPrev,
   onNext,
 }: {
@@ -53,6 +56,9 @@ export function Viewer({
   onReuse: () => void;
   onFavorite: () => void;
   onDelete: () => void;
+  onArchive?: () => void;
+  onKeepForever?: () => Promise<void>;
+  onRemoveManaged?: () => Promise<void>;
   /* Absent at the ends of the scope, which is how the walk stops. */
   onPrev?: () => void;
   onNext?: () => void;
@@ -61,6 +67,16 @@ export function Viewer({
   const panelRef = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [storageError, setStorageError] = useState("");
+  const [storageBusy, setStorageBusy] = useState(false);
+
+  async function manageFile(action: () => Promise<void>) {
+    setStorageError("");
+    setStorageBusy(true);
+    try { await action(); }
+    catch (caught) { setStorageError(caught instanceof Error ? caught.message : "Storage is unavailable."); }
+    finally { setStorageBusy(false); }
+  }
   /* What the exit was for. Captured at the click so a re-render mid-flight
      cannot swap the action out from under it. */
   const after = useRef(onClose);
@@ -132,7 +148,8 @@ export function Viewer({
     setCopied(false);
   }
   const aspect = delivered ?? w / h;
-  const url = item.urls[0];
+  const managedUrl = item.managedBytes ? `/api/history/media?${new URLSearchParams({ id: item.id })}` : undefined;
+  const url = managedUrl ?? (item.expiresAt && item.expiresAt <= Date.now() ? undefined : item.urls[0]);
 
   /* Measured on attach as well as on load: the grid has already fetched this
      URL, so the element is usually complete before React can hear its event. */
@@ -309,6 +326,19 @@ export function Viewer({
                 The platform’s CDN refused the read. Open the file to save it from the browser.
               </p>
             )}
+            {item.expiresAt && <p className="ohf-viewer-save-note">
+              {item.expiresAt <= Date.now() ? "Provider media has expired." : `Provider media expires ${new Date(item.expiresAt).toLocaleString()}.`}
+            </p>}
+            {onArchive && item.status === "completed" && <p className="ohf-viewer-save-note">
+              {item.archived ? "Local archive confirmed." : "After downloading a local copy, "}
+              {!item.archived && <button type="button" className="ohf-btn-solid" onClick={onArchive}>Mark as archived</button>}
+            </p>}
+            {item.status === "completed" && (onKeepForever || item.keepForever || onRemoveManaged) && <div className="ohf-viewer-save-note">
+              {item.keepForever && <p>Keep Forever enabled for the managed copy.</p>}
+              {onKeepForever && <button type="button" className="ohf-btn-solid" disabled={storageBusy} onClick={() => void manageFile(onKeepForever)}>Keep Forever</button>}
+              {onRemoveManaged && <button type="button" className="ohf-btn-solid" disabled={storageBusy} onClick={() => void manageFile(onRemoveManaged)}>Delete managed copy</button>}
+              {storageError && <p role="alert">{storageError}</p>}
+            </div>}
             <div className="ohf-viewer-foot-row">
               {url && (
                 <a

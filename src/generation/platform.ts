@@ -27,6 +27,7 @@ export type GenerationStatus = {
   images?: Array<{ url: string }>;
   video?: { url: string };
   error?: unknown;
+  expiresAt?: number;
 };
 
 /** One request's answer inside a batched status poll. A request that errors
@@ -122,6 +123,7 @@ function mapStatus(payload: unknown): GenerationStatus {
       })
     : undefined;
   const videoUrl = asRecord(data.video).url;
+  const expiresAt = Date.parse(stringField(data, "expires_at") ?? "");
 
   return {
     status: stringField(data, "status") ?? "unknown",
@@ -129,6 +131,7 @@ function mapStatus(payload: unknown): GenerationStatus {
     ...(images?.length ? { images } : {}),
     ...(typeof videoUrl === "string" ? { video: { url: videoUrl } } : {}),
     ...(data.error !== undefined ? { error: data.error } : {}),
+    ...(Number.isFinite(expiresAt) ? { expiresAt } : {}),
   };
 }
 

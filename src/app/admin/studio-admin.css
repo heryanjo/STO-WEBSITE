@@ -402,3 +402,24 @@
     flex-wrap: wrap;
   }
 }
+.studio-admin select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: .6rem .8rem;
+  border: 1px solid var(--admin-line);
+  border-radius: 6px;
+  background: var(--admin-panel);
+  color: var(--admin-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.studio-admin input[type=checkbox] { min-height: 1.25rem; }
+.admin-media-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  align-items: end;
+  gap: .75rem;
+  margin-top: 1rem;
+}
+.admin-media-filter :is(input, select) { width: 100%; }

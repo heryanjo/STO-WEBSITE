@@ -1,25 +1,28 @@
 export const TERMINAL_STATUSES = ["completed", "failed", "nsfw", "canceled"];
 
-export async function beginGeneration(db, user, model, now = Date.now()) {
-  const id = crypto.randomUUID();
-  await db
+export async function beginGeneration(db, user, model, now = Date.now(), id = crypto.randomUUID()) {
+  const result = await db
     .prepare(
       `INSERT INTO studio_generations
-    (id, owner_id, email, model_id, kind, status, created_at) VALUES (?, ?, ?, ?, ?, 'submitting', ?)`,
+    (id, owner_id, email, model_id, kind, status, created_at)
+    SELECT ?, ?, ?, ?, ?, 'submitting', ? WHERE (SELECT COUNT(*) FROM studio_generations
+      WHERE owner_id = ? AND created_at >= ?) < 24
+    ON CONFLICT(id) DO NOTHING`,
     )
-    .bind(id, user.id, user.email, model.id, model.surface, now)
+    .bind(id, user.id, user.email, model.id, model.surface, now, user.id, now - 60000)
     .run();
-  return id;
+  return result.meta.changes ? id : null;
 }
 
-export async function acceptGeneration(db, id, requestId) {
-  const statement = () =>
-    db
+export async function acceptGeneration(db, id, requestId, history = []) {
+  const statement = () => {
+    const update = db
       .prepare(
-        "UPDATE studio_generations SET request_id = ?, status = 'queued' WHERE id = ?",
+        "UPDATE studio_generations SET request_id = ?, status = 'queued' WHERE id = ? AND request_id IS NULL",
       )
-      .bind(requestId, id)
-      .run();
+      .bind(requestId, id);
+    return history.length ? db.batch([update, ...history]) : update.run();
+  };
   try {
     await statement();
   } catch {
@@ -85,9 +88,9 @@ export async function recordUploadRequest(db, userId, contentType) {
 
 export function monthRange(month) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))
-    throw new Error("Bulan tidak valid.");
+    throw new Error("Invalid month.");
   const [year, index] = month.split("-").map(Number);
-  if (year < 2000 || year > 2100) throw new Error("Bulan tidak valid.");
+  if (year < 2000 || year > 2100) throw new Error("Invalid month.");
   const offset = 7 * 60 * 60 * 1000;
   return {
     start: Date.UTC(year, index - 1, 1) - offset,

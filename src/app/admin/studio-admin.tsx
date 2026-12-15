@@ -45,31 +45,31 @@ type AdminData = {
   members: Member[];
 };
 
-const number = (value: number) => value.toLocaleString("id-ID");
+const number = (value: number) => value.toLocaleString("en-GB");
 const date = (value: number | null) =>
   value
-    ? new Date(value).toLocaleString("id-ID", {
+    ? new Date(value).toLocaleString("en-GB", {
         timeZone: "Asia/Jakarta",
         dateStyle: "medium",
         timeStyle: "short",
       })
-    : "Belum ada";
+    : "None yet";
 const statusLabel: Record<string, string> = {
-  submitting: "Dikirim",
-  queued: "Antrean",
-  running: "Diproses",
-  in_progress: "Diproses",
-  completed: "Selesai",
-  failed: "Gagal",
-  nsfw: "Diblokir",
-  canceled: "Dibatalkan",
-  unconfirmed: "Belum terkonfirmasi",
+  submitting: "Submitted",
+  queued: "Queued",
+  running: "In progress",
+  in_progress: "In progress",
+  completed: "Completed",
+  failed: "Failed",
+  nsfw: "Blocked",
+  canceled: "Canceled",
+  unconfirmed: "Unconfirmed",
 };
 
 async function readResponse(response: Response) {
   const body = await response.json().catch(() => null);
   if (!response.ok)
-    throw new Error(body?.error ?? `Permintaan gagal (${response.status}).`);
+    throw new Error(body?.error ?? `Request failed (${response.status}).`);
   return body;
 }
 
@@ -103,7 +103,7 @@ export function AdminDashboard({ className }: { className: string }) {
           setError(
             caught instanceof Error
               ? caught.message
-              : "Data belum dapat dimuat.",
+              : "Statistics could not be loaded.",
           );
       })
       .finally(() => {
@@ -134,15 +134,15 @@ export function AdminDashboard({ className }: { className: string }) {
       setEmail("");
       setNotice(
         method === "POST"
-          ? "Email berhasil didaftarkan. Pastikan email ini juga mendapat izin berbagi di ChatGPT Sites."
-          : "Status akses berhasil diperbarui.",
+          ? "Email added. If the Site is private, grant access in ChatGPT Sites too."
+          : "Access updated.",
       );
       setRevision((value) => value + 1);
     } catch (caught) {
       setMemberError(
         caught instanceof Error
           ? caught.message
-          : "Perubahan belum dapat disimpan.",
+          : "Changes could not be saved.",
       );
     } finally {
       setSaving(false);
@@ -162,7 +162,7 @@ export function AdminDashboard({ className }: { className: string }) {
   return (
     <div className={`studio-admin ${className}`}>
       <a className="admin-skip" href="#admin-content">
-        Langsung ke statistik
+        Skip to statistics
       </a>
       <header className="admin-header">
         <a className="admin-brand" href="/">
@@ -172,21 +172,22 @@ export function AdminDashboard({ className }: { className: string }) {
           </span>
         </a>
         <nav aria-label="Admin">
-          <a href="/">Buka studio</a>
-          <a href="#members">Akses pengguna</a>
+          <a href="/admin/storage">Storage and usage</a>
+          <a href="/">Open studio</a>
+          <a href="#members">User access</a>
           <a target="_top" href="/signout-with-chatgpt?return_to=%2F">
-            Keluar
+            Sign out
           </a>
         </nav>
       </header>
       <main id="admin-content">
         <div className="admin-heading">
           <div>
-            <h1>Statistik studio</h1>
-            <p>Aktivitas generasi dan akses akun Black Owl.</p>
+            <h1>Studio statistics</h1>
+            <p>Generation activity and account access.</p>
           </div>
           <div className="admin-period">
-            <label htmlFor="admin-month">Bulan laporan</label>
+            <label htmlFor="admin-month">Report month</label>
             <div>
               <input
                 id="admin-month"
@@ -203,13 +204,13 @@ export function AdminDashboard({ className }: { className: string }) {
                 disabled={loading}
                 onClick={() => setRevision((value) => value + 1)}
               >
-                Perbarui
+                Refresh
               </button>
             </div>
           </div>
         </div>
         <div aria-live="polite" className="admin-feedback">
-          {loading && <p role="status">Memuat statistik…</p>}
+          {loading && <p role="status">Loading statistics…</p>}
           {error && (
             <p className="admin-error" role="alert">
               {error}{" "}
@@ -217,69 +218,67 @@ export function AdminDashboard({ className }: { className: string }) {
                 type="button"
                 onClick={() => setRevision((value) => value + 1)}
               >
-                Coba lagi
+                Try again
               </button>
             </p>
           )}
         </div>
         {data && !loading && !error && (
           <>
-            <section className="admin-monthly" aria-label="Hasil bulan pilihan">
+            <section className="admin-monthly" aria-label="Results for the selected month">
               <div className="admin-primary-stat">
-                <span>Gambar bulan ini</span>
+                <span>Images this month</span>
                 <strong>{number(data.monthly.images)}</strong>
               </div>
               <div className="admin-primary-stat">
-                <span>Video bulan ini</span>
+                <span>Videos this month</span>
                 <strong>{number(data.monthly.videos)}</strong>
               </div>
               <dl className="admin-counts">
                 <div>
-                  <dt>Permintaan generasi</dt>
+                  <dt>Generation requests</dt>
                   <dd>{number(data.monthly.requests)}</dd>
                 </div>
                 <div>
-                  <dt>Selesai</dt>
+                  <dt>Completed</dt>
                   <dd>{number(data.monthly.completed)}</dd>
                 </div>
                 <div>
-                  <dt>Gagal / diblokir / dibatalkan</dt>
+                  <dt>Failed, blocked or canceled</dt>
                   <dd>{number(data.monthly.failed)}</dd>
                 </div>
                 <div>
-                  <dt>Belum selesai / terkonfirmasi</dt>
+                  <dt>Pending or unconfirmed</dt>
                   <dd>{number(data.monthly.pending)}</dd>
                 </div>
               </dl>
             </section>
             <p className="admin-note">
-              Bulan mengikuti waktu permintaan dalam WIB. Jumlah gambar dan
-              video dihitung dari hasil yang dikonfirmasi Higgsfield saat studio
-              memeriksa status. Riwayat lama di browser belum termasuk.
+              Dates use request time in Jakarta (WIB). Counts reflect results confirmed by Higgsfield. Imported browser records are listed in Media records.
             </p>
             <section className="admin-section" aria-labelledby="daily-heading">
               <div className="admin-section-heading">
-                <h2 id="daily-heading">Hasil per hari</h2>
+                <h2 id="daily-heading">Daily results</h2>
                 <p className="admin-legend">
-                  <span>Gambar</span>
+                  <span>Images</span>
                   <span>Video</span>
                 </p>
               </div>
               {!data.monthly.images && !data.monthly.videos && (
                 <p className="admin-empty">
-                  Belum ada hasil generasi terkonfirmasi pada bulan ini.
+                  No confirmed results this month.
                 </p>
               )}
               <div
                 className="admin-chart"
                 role="img"
-                aria-label={`Grafik harian bulan ${data.month}. Total ${data.monthly.images} gambar dan ${data.monthly.videos} video. Rincian tersedia pada tabel harian.`}
+                aria-label={`Daily chart for ${data.month}. Total ${data.monthly.images} images and ${data.monthly.videos} videos. See the daily table for details.`}
               >
                 {data.daily.map((day) => (
                   <div
                     className="admin-chart-day"
                     key={day.day}
-                    title={`${day.day} · ${day.images} gambar · ${day.videos} video`}
+                    title={`${day.day} · ${day.images} images · ${day.videos} video`}
                   >
                     <div className="admin-chart-track">
                       <span
@@ -296,21 +295,21 @@ export function AdminDashboard({ className }: { className: string }) {
                 ))}
               </div>
               <details>
-                <summary>Lihat tabel harian</summary>
+                <summary>Show daily table</summary>
                 <div className="admin-table-wrap">
                   <table>
                     <caption className="admin-sr">
-                      Hasil dan status generasi harian
+                      Daily generation results and status
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">Tanggal</th>
-                        <th scope="col">Permintaan</th>
-                        <th scope="col">Gambar</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Requests</th>
+                        <th scope="col">Images</th>
                         <th scope="col">Video</th>
-                        <th scope="col">Selesai</th>
-                        <th scope="col">Gagal / diblokir / dibatalkan</th>
-                        <th scope="col">Belum selesai</th>
+                        <th scope="col">Completed</th>
+                        <th scope="col">Failed, blocked or canceled</th>
+                        <th scope="col">Pending</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -331,49 +330,49 @@ export function AdminDashboard({ className }: { className: string }) {
               </details>
             </section>
             <section className="admin-section" aria-labelledby="totals-heading">
-              <h2 id="totals-heading">Data tersimpan</h2>
+              <h2 id="totals-heading">Stored data</h2>
               <dl className="admin-inventory">
                 <div>
-                  <dt>Total gambar</dt>
+                  <dt>Total images</dt>
                   <dd>{number(data.totals.images)}</dd>
                 </div>
                 <div>
-                  <dt>Total video</dt>
+                  <dt>Total videos</dt>
                   <dd>{number(data.totals.videos)}</dd>
                 </div>
                 <div>
-                  <dt>Template prompt</dt>
+                  <dt>Prompt templates</dt>
                   <dd>{number(data.inventory.templates)}</dd>
                 </div>
                 <div>
-                  <dt>Email aktif</dt>
+                  <dt>Active emails</dt>
                   <dd>{number(data.inventory.active_users)}</dd>
                 </div>
                 <div>
-                  <dt>Permintaan URL upload bulan ini</dt>
+                  <dt>Upload URL requests this month</dt>
                   <dd>{number(data.inventory.upload_requests)}</dd>
                 </div>
               </dl>
               <p className="admin-note">
                 {data.totals.first_recorded_at
-                  ? `Pencatatan generasi pertama pada ${date(data.totals.first_recorded_at)} WIB.`
-                  : "Database siap mencatat permintaan generasi berikutnya."}{" "}
-                Total berlaku sejak pencatatan server diaktifkan.
+                  ? `First recorded request ${date(data.totals.first_recorded_at)} WIB.`
+                  : "No generation requests recorded yet."}{" "}
+                Totals start when server tracking was enabled.
               </p>
             </section>
             <div className="admin-two-columns">
               <section className="admin-section">
-                <h2>Penggunaan model bulan ini</h2>
+                <h2>Model usage this month</h2>
                 <div className="admin-table-wrap">
                   <table>
                     <caption className="admin-sr">
-                      Jumlah generasi per model
+                      Generations by model
                     </caption>
                     <thead>
                       <tr>
                         <th scope="col">Model</th>
-                        <th scope="col">Permintaan</th>
-                        <th scope="col">Gambar</th>
+                        <th scope="col">Requests</th>
+                        <th scope="col">Images</th>
                         <th scope="col">Video</th>
                       </tr>
                     </thead>
@@ -388,7 +387,7 @@ export function AdminDashboard({ className }: { className: string }) {
                       ))}
                       {!data.models.length && (
                         <tr>
-                          <td colSpan={4}>Belum ada penggunaan model.</td>
+                          <td colSpan={4}>No model usage yet.</td>
                         </tr>
                       )}
                     </tbody>
@@ -396,17 +395,17 @@ export function AdminDashboard({ className }: { className: string }) {
                 </div>
               </section>
               <section className="admin-section">
-                <h2>Penggunaan akun bulan ini</h2>
+                <h2>Account usage this month</h2>
                 <div className="admin-table-wrap">
                   <table>
                     <caption className="admin-sr">
-                      Jumlah generasi per email
+                      Generations by email
                     </caption>
                     <thead>
                       <tr>
                         <th scope="col">Email</th>
-                        <th scope="col">Permintaan</th>
-                        <th scope="col">Gambar</th>
+                        <th scope="col">Requests</th>
+                        <th scope="col">Images</th>
                         <th scope="col">Video</th>
                       </tr>
                     </thead>
@@ -421,7 +420,7 @@ export function AdminDashboard({ className }: { className: string }) {
                       ))}
                       {!data.users.length && (
                         <tr>
-                          <td colSpan={4}>Belum ada aktivitas akun.</td>
+                          <td colSpan={4}>No account activity yet.</td>
                         </tr>
                       )}
                     </tbody>
@@ -434,19 +433,16 @@ export function AdminDashboard({ className }: { className: string }) {
               className="admin-section"
               aria-labelledby="members-heading"
             >
-              <h2 id="members-heading">Email yang diizinkan</h2>
+              <h2 id="members-heading">Allowed emails</h2>
               <p>
-                Pengguna masuk ke ChatGPT dengan akun Google yang memakai email
-                terdaftar. Admin utama adalah {data.adminEmail}.
+                Users sign in to ChatGPT with a Google account that uses an allowed email. Primary administrator: {data.adminEmail}.
               </p>
               <p className="admin-note">
-                Untuk membuka situs privat, email yang didaftarkan di sini juga
-                harus diberi akses melalui pengaturan berbagi ChatGPT Sites.
-                Daftar ini membatasi akses di dalam aplikasi.
+                On a private Site, add each email to the ChatGPT Sites sharing settings as well.
               </p>
               <form className="admin-member-form" onSubmit={addMember}>
                 <div>
-                  <label htmlFor="member-email">Email pengguna</label>
+                  <label htmlFor="member-email">User email</label>
                   <input
                     id="member-email"
                     type="email"
@@ -455,11 +451,11 @@ export function AdminDashboard({ className }: { className: string }) {
                     required
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    placeholder="nama@gmail.com"
+                    placeholder="name@example.com"
                   />
                 </div>
                 <button type="submit" disabled={saving || !email.trim()}>
-                  {saving ? "Menyimpan…" : "Daftarkan email"}
+                  {saving ? "Saving…" : "Add email"}
                 </button>
               </form>
               {notice && (
@@ -475,15 +471,15 @@ export function AdminDashboard({ className }: { className: string }) {
               <div className="admin-table-wrap">
                 <table>
                   <caption className="admin-sr">
-                    Pengguna terdaftar dan izin akses
+                    Registered users and access
                   </caption>
                   <thead>
                     <tr>
                       <th scope="col">Email</th>
-                      <th scope="col">Akses</th>
+                      <th scope="col">Access</th>
                       <th scope="col">Template</th>
-                      <th scope="col">Terakhir terlihat dalam WIB</th>
-                      <th scope="col">Tindakan</th>
+                      <th scope="col">Last seen (WIB)</th>
+                      <th scope="col">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -492,11 +488,11 @@ export function AdminDashboard({ className }: { className: string }) {
                         <th scope="row">
                           {member.email}
                           {member.email === data.adminEmail && (
-                            <small className="admin-role">Admin utama</small>
+                            <small className="admin-role">Primary admin</small>
                           )}
                         </th>
                         <td>
-                          {member.enabled ? "Diizinkan" : "Dinonaktifkan"}
+                          {member.enabled ? "Allowed" : "Disabled"}
                         </td>
                         <td>{member.templates}</td>
                         <td>{date(member.last_seen_at)}</td>
@@ -506,7 +502,7 @@ export function AdminDashboard({ className }: { className: string }) {
                               type="button"
                               className="admin-quiet"
                               disabled={saving}
-                              aria-label={`${member.enabled ? "Cabut akses" : "Aktifkan akses"} ${member.email}`}
+                              aria-label={`${member.enabled ? "Revoke access" : "Enable access"} ${member.email}`}
                               onClick={() =>
                                 void changeMember(
                                   "PATCH",
@@ -515,7 +511,7 @@ export function AdminDashboard({ className }: { className: string }) {
                                 )
                               }
                             >
-                              {member.enabled ? "Cabut akses" : "Aktifkan"}
+                              {member.enabled ? "Revoke access" : "Enable"}
                             </button>
                           ) : (
                             "Admin"
@@ -528,22 +524,22 @@ export function AdminDashboard({ className }: { className: string }) {
               </div>
             </section>
             <section className="admin-section">
-              <h2>Permintaan terbaru bulan ini</h2>
+              <h2>Recent requests this month</h2>
               <p className="admin-note">
-                Menampilkan hingga 100 permintaan terbaru.
+                Shows up to 100 recent requests.
               </p>
               <div className="admin-table-wrap">
                 <table>
                   <caption className="admin-sr">
-                    Riwayat generasi terbaru
+                    Recent generation history
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">Waktu dalam WIB</th>
+                      <th scope="col">Time (WIB)</th>
                       <th scope="col">Email</th>
                       <th scope="col">Model</th>
                       <th scope="col">Status</th>
-                      <th scope="col">Gambar</th>
+                      <th scope="col">Images</th>
                       <th scope="col">Video</th>
                     </tr>
                   </thead>
@@ -561,7 +557,7 @@ export function AdminDashboard({ className }: { className: string }) {
                     {!data.recent.length && (
                       <tr>
                         <td colSpan={6}>
-                          Belum ada permintaan pada bulan ini.
+                          No requests this month.
                         </td>
                       </tr>
                     )}

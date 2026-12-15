@@ -11,6 +11,6 @@ export async function getStudioContext() {
     requestHeaders.get("oai-authenticated-user-email"),
     env.STUDIO_ADMIN_EMAIL,
   );
-  if (!user) throw new Error("Email Anda belum diizinkan mengakses studio.");
+  if (!user) throw new Error("This email is not on the studio access list.");
   return { db: env.DB, user };
 }

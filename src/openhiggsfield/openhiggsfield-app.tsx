@@ -7,13 +7,12 @@ import { MissingCredentialsError } from "@/generation/credentials";
 import { MODELS, getModel } from "@/generation/catalog";
 import type { Surface } from "@/generation/catalog";
 import { assemblePlane } from "@/generation/plane";
-import type { GenerationStatus } from "@/generation/platform";
 import { POLL_DEADLINE_MS, stopWatching, watchRequest } from "@/generation/poll";
 import { useActive } from "@/generation/stores/active";
 import { useImagePrompt, useVideoPrompt } from "@/generation/stores/prompt";
 import { useSettings } from "@/generation/stores/settings";
 
-import { GRAIN_URI, artFor } from "./artwork";
+import { GRAIN_URI } from "./artwork";
 import { FrameClock, LookProvider, LookRoot, StageScene } from "./blackowl/look";
 import { Composer } from "./composer";
 import { fileNameFor, saveFile } from "./download";
@@ -27,7 +26,9 @@ import {
   type GalleryView,
 } from "./data";
 import { Gallery } from "./gallery";
+import { changeManagedMedia, exportMetadata, fetchHistory, importHistory, importReceipt, updateHistory, type HistoryCursor } from "./cloud-history";
 import { loadHistory, mergeHistory, replaceRequest, saveHistory, stepRun, type RunRecord } from "./history";
+import { draftOf, runningRows, terminalRows, failedRows, type RunDraft } from "./run-records";
 import { CloseIcon, UndoIcon } from "./icons";
 import { SelectionBar, type SaveProgress } from "./selection-bar";
 import { Topbar } from "./topbar";
@@ -35,6 +36,7 @@ import { Viewer } from "./viewer";
 
 /* Long enough to read the bar and reach it; the drain line states the window. */
 const UNDO_MS = 6000;
+const CLOUD_HISTORY = process.env.NEXT_PUBLIC_STO_SITES === "1";
 
 export interface ActiveRun {
   /** Identifies the skeleton this run occupies, so a batch clears one tile at
@@ -44,110 +46,6 @@ export interface ActiveRun {
   modelLabel: string;
   ratio: string;
   startedAt: number;
-}
-
-type RunDraft = {
-  surface: Surface;
-  modelId: string;
-  modelLabel: string;
-  prompt: string;
-  ratio: string;
-  meta: string;
-  badge?: string;
-  settings?: Record<string, unknown>;
-  createdAt: number;
-};
-
-function hueOf(seed: string): number {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) % 360;
-  return h;
-}
-
-function rowId(requestId: string, offset: number, count: number): string {
-  return count > 1 ? `${requestId}#${offset}` : requestId;
-}
-
-function draftOf(record: RunRecord): RunDraft {
-  return {
-    surface: record.surface,
-    modelId: record.modelId,
-    modelLabel: record.modelLabel,
-    prompt: record.prompt,
-    ratio: record.ratio,
-    meta: record.meta,
-    badge: record.badge,
-    settings: record.settings,
-    createdAt: record.createdAt,
-  };
-}
-
-function runningRows(requestId: string, count: number, draft: RunDraft): RunRecord[] {
-  return Array.from({ length: count }, (_, offset) => {
-    const id = rowId(requestId, offset, count);
-    return {
-      id,
-      requestId,
-      surface: draft.surface,
-      modelId: draft.modelId,
-      modelLabel: draft.modelLabel,
-      prompt: draft.prompt,
-      ratio: draft.ratio,
-      meta: draft.meta,
-      badge: draft.badge,
-      kind: draft.surface,
-      urls: [],
-      status: "running",
-      art: artFor(draft.surface, hueOf(id), id),
-      createdAt: draft.createdAt,
-      settings: draft.settings,
-    };
-  });
-}
-
-function terminalRows(requestId: string, draft: RunDraft, status: GenerationStatus): RunRecord[] {
-  const urls =
-    status.images?.map((image) => image.url) ?? (status.video ? [status.video.url] : []);
-  const completed = status.status === "completed" && urls.length > 0;
-  const base = status.requestId || requestId;
-  const failure = completed ? undefined : failureText(status);
-  const delivered: Array<string | null> = completed ? urls : [null];
-  return delivered.map((url, offset) => {
-    const id = rowId(base, offset, delivered.length);
-    return {
-      id,
-      requestId: base,
-      surface: draft.surface,
-      modelId: draft.modelId,
-      modelLabel: draft.modelLabel,
-      prompt: draft.prompt,
-      ratio: draft.ratio,
-      meta: draft.meta,
-      badge: draft.badge,
-      kind: draft.surface,
-      urls: url ? [url] : [],
-      status: completed ? "completed" : "failed",
-      error: failure,
-      art: artFor(draft.surface, hueOf(id), id),
-      createdAt: draft.createdAt,
-      settings: draft.settings,
-    };
-  });
-}
-
-function failedRows(requestId: string, count: number, draft: RunDraft, error: string): RunRecord[] {
-  return runningRows(requestId, count, draft).map((row) => ({
-    ...row,
-    status: "failed" as const,
-    error,
-  }));
-}
-
-function failureText(status: GenerationStatus): string {
-  if (status.status === "nsfw") return "the platform flagged the result as NSFW";
-  if (status.status === "canceled") return "the run was canceled";
-  if (typeof status.error === "string" && status.error) return status.error;
-  return "the platform reported a failure";
 }
 
 function describeError(caught: unknown): string {
@@ -173,6 +71,14 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
   const [view, setView] = useState<GalleryView>(surface);
   const [focusNonce, setFocusNonce] = useState(0);
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [cursor, setCursor] = useState<HistoryCursor | null>(null);
+  const [legacy, setLegacy] = useState<RunRecord[]>([]);
+  const legacySnapshot = useRef<RunRecord[]>([]);
+  const [importScope, setImportScope] = useState("");
+  const [historyNotice, setHistoryNotice] = useState("");
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const historySequence = useRef(0);
+  const tracked = useRef(new Set<string>());
   /* Deleting drops the only copy of a run — the platform's result URLs are not
      re-derivable — so the records are held aside until the bar times out. */
   const [deleted, setDeleted] = useState<RunRecord[] | null>(null);
@@ -194,6 +100,20 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
   const historyRef = useRef(history);
   historyRef.current = history;
 
+  const refreshHistory = useCallback(async (before?: HistoryCursor) => {
+    const sequence = ++historySequence.current;
+    const page = await fetchHistory(before);
+    if (!alive.current || sequence !== historySequence.current) return;
+    setHistory(current => before ? [...new Map([...current, ...page.records].map(row => [row.id, row])).values()] : page.records);
+    setCursor(page.cursor);
+    setImportScope(page.accountScope);
+    setHistoryLoaded(true);
+  }, []);
+
+  const syncHistory = useCallback(() => {
+    void refreshHistory().catch(() => setHistoryNotice("Cloud history could not be loaded. Open Assets to retry."));
+  }, [refreshHistory]);
+
   /* The model picker can cross surfaces, so the scope follows it — unless the
      visitor parked on a scope that spans both. */
   useEffect(() => {
@@ -204,6 +124,22 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
      next mount hydrated, or the empty initial list is written over the store. */
   useEffect(() => {
     let live = true;
+    if (CLOUD_HISTORY) {
+      syncHistory();
+      const syncVisible = () => { if (!document.hidden) syncHistory(); };
+      document.addEventListener("visibilitychange", syncVisible);
+      window.addEventListener("pageshow", syncVisible);
+      const timer = window.setInterval(() => {
+        if (historyRef.current.length <= 40) syncVisible();
+      }, 90000);
+      return () => {
+        live = false;
+        historySequence.current++;
+        window.clearInterval(timer);
+        document.removeEventListener("visibilitychange", syncVisible);
+        window.removeEventListener("pageshow", syncVisible);
+      };
+    }
     void loadHistory()
       .then((rows) => {
         if (!live) return;
@@ -216,9 +152,22 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
     return () => {
       live = false;
     };
-  }, []);
+  }, [syncHistory]);
+
   useEffect(() => {
-    if (historyLoaded) void saveHistory(history);
+    if (!CLOUD_HISTORY || !importScope) return;
+    let active = true;
+    void loadHistory().then(async rows => {
+      const imported = await importReceipt(importScope, rows);
+      if (active) {
+        legacySnapshot.current = rows;
+        setLegacy(imported ? [] : rows);
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [importScope]);
+  useEffect(() => {
+    if (!CLOUD_HISTORY && historyLoaded) void saveHistory(history);
   }, [historyLoaded, history]);
 
   useEffect(() => {
@@ -232,6 +181,7 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
     alive.current = true;
     return () => {
       alive.current = false;
+      tracked.current.clear();
       stopWatching();
       for (const timer of freshTimers.current) clearTimeout(timer);
     };
@@ -254,12 +204,14 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
   const resume = useCallback(
     async (requestId: string, draft: RunDraft, expected: number) => {
       try {
+        tracked.current.add(requestId);
         const status = await watchRequest(requestId, {
-          deadline: draft.createdAt + POLL_DEADLINE_MS,
+          deadline: CLOUD_HISTORY ? Date.now() + POLL_DEADLINE_MS : draft.createdAt + POLL_DEADLINE_MS,
         });
         if (!alive.current) return;
         const records = terminalRows(requestId, draft, status);
-        setHistory((prev) => {
+        if (CLOUD_HISTORY) syncHistory();
+        else setHistory((prev) => {
           const next = replaceRequest(prev, requestId, records);
           void saveHistory(next);
           return next;
@@ -276,7 +228,7 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
         if (!alive.current) return;
         const message = describeError(caught);
         if (message.includes("platform key")) setKeysOpen(true);
-        setHistory((prev) => {
+        if (!CLOUD_HISTORY) setHistory((prev) => {
           const next = replaceRequest(prev, requestId, failedRows(requestId, expected, draft, message));
           void saveHistory(next);
           return next;
@@ -284,17 +236,17 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
         setError((prev) => prev ?? message);
       }
     },
-    [markFresh],
+    [markFresh, syncHistory],
   );
 
   /* After the log hydrates, pick up any request that was still on the platform
      when the last session died. Generate starts its own watch; this is the
      refresh path. */
   useEffect(() => {
-    if (!historyLoaded) return;
+    if (!historyLoaded || (CLOUD_HISTORY && !keyConfigured)) return;
     const groups = new Map<string, RunRecord[]>();
     for (const record of historyRef.current) {
-      if (record.status !== "running" || !record.requestId) continue;
+      if (record.status !== "running" || !record.requestId || tracked.current.has(record.requestId)) continue;
       const rows = groups.get(record.requestId) ?? [];
       rows.push(record);
       groups.set(record.requestId, rows);
@@ -302,7 +254,7 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
     for (const [requestId, rows] of groups) {
       void resume(requestId, draftOf(rows[0]!), rows.length);
     }
-  }, [historyLoaded, resume]);
+  }, [historyLoaded, history, keyConfigured, resume]);
 
   const visible = useMemo(() => {
     if (view === "assets") return history;
@@ -380,8 +332,10 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
 
     const runOne = async (slot: { skeletons: string[] }) => {
       try {
-        const queued = await submitGeneration(plane);
-        setHistory((prev) => {
+        const queued = await submitGeneration(plane, crypto.randomUUID());
+        if (!alive.current) return;
+        if (CLOUD_HISTORY) syncHistory();
+        else setHistory((prev) => {
           const next = [...runningRows(queued.requestId, slot.skeletons.length, draft), ...prev];
           void saveHistory(next);
           return next;
@@ -390,6 +344,7 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
         await resume(queued.requestId, draft, slot.skeletons.length);
       } catch (caught) {
         if (!alive.current) return;
+        if (CLOUD_HISTORY) syncHistory();
         const message = describeError(caught);
         if (message.includes("platform key")) setKeysOpen(true);
         setError((prev) => prev ?? message);
@@ -401,7 +356,7 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
     };
 
     await Promise.all(slots.map(runOne));
-  }, [keyConfigured, resume]);
+  }, [keyConfigured, resume, syncHistory]);
 
   /* Reuse restores the whole plane the run was made from — model, its dials,
      then the words. A reuse that dropped the ratio and resolution would
@@ -421,19 +376,34 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
   );
 
   const toggleFavorite = useCallback((record: RunRecord) => {
+    if (CLOUD_HISTORY) {
+      void updateHistory("favorite", [record.id], !record.favorite).then(syncHistory).catch(caught => setError(caught.message));
+      return;
+    }
     setHistory((prev) =>
       prev.map((entry) =>
         entry.id === record.id ? { ...entry, favorite: !entry.favorite } : entry,
       ),
     );
-  }, []);
+  }, [syncHistory]);
 
   const deleteRuns = useCallback((records: RunRecord[]) => {
     if (records.length === 0) return;
+    if (CLOUD_HISTORY) {
+      if (!window.confirm(`Delete ${records.length} history item(s)? Provider media will follow its own retention policy.`)) return;
+      void (async () => {
+        for (let offset = 0; offset < records.length; offset += 40) {
+          const ids = records.slice(offset, offset + 40).map(row => row.id);
+          const result = await updateHistory("delete", ids);
+          if (result.changed < ids.length) setError("Some records could not be deleted. Remove their managed media first.");
+        }
+      })().catch(caught => setError(caught.message)).finally(syncHistory);
+      return;
+    }
     const ids = new Set(records.map((record) => record.id));
     setHistory((prev) => prev.filter((entry) => !ids.has(entry.id)));
     setDeleted(records);
-  }, []);
+  }, [syncHistory]);
 
   const deleteRun = useCallback((record: RunRecord) => deleteRuns([record]), [deleteRuns]);
 
@@ -538,10 +508,16 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
   const favoritePicked = useCallback(() => {
     const ids = new Set(selected);
     const keep = !pickedRecords.every((record) => record.favorite === true);
+    if (CLOUD_HISTORY) {
+      void (async () => {
+        for (let offset = 0; offset < selected.length; offset += 40) await updateHistory("favorite", selected.slice(offset, offset + 40), keep);
+      })().catch(caught => setError(caught.message)).finally(syncHistory);
+      return;
+    }
     setHistory((prev) =>
       prev.map((entry) => (ids.has(entry.id) ? { ...entry, favorite: keep } : entry)),
     );
-  }, [selected, pickedRecords]);
+  }, [selected, pickedRecords, syncHistory]);
 
   const deletePicked = useCallback(() => {
     deleteRuns(pickedRecords);
@@ -621,6 +597,39 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
   );
   const busy = runs.length > 0 || history.some((record) => record.status === "running");
 
+  async function importLegacy() {
+    if (!window.confirm("Import this browser’s history into your signed-in account? Confirm that these runs belong to you.")) return;
+    setHistoryBusy(true);
+    try {
+      const results = await importHistory(legacy);
+      const failed = legacy.filter((_, index) => results[index] === "invalid");
+      if (!failed.length) await importReceipt(importScope, legacySnapshot.current, true);
+      setLegacy(failed);
+      const examples = failed.slice(0, 3).map(row => row.id).join(", ");
+      setHistoryNotice(`${results.filter(result => result === "imported").length} imported, ${results.filter(result => result === "already-present").length} already present, ${failed.length} invalid.${examples ? ` Invalid records: ${examples}.` : ""}`);
+      syncHistory();
+    } catch (caught) {
+      setHistoryNotice(caught instanceof Error ? caught.message : "Import could not finish.");
+    } finally { setHistoryBusy(false); }
+  }
+
+  async function exportAllHistory() {
+    setHistoryBusy(true);
+    const records: RunRecord[] = [];
+    try {
+      let next: HistoryCursor | null | undefined;
+      do {
+        const page = await fetchHistory(next ?? undefined);
+        records.push(...page.records);
+        next = page.cursor;
+      } while (next);
+      const templates = await fetch("/api/templates", { cache: "no-store" });
+      if (!templates.ok) throw new Error("Templates could not be exported.");
+      exportMetadata("black-owl-history.json", { records, templates: (await templates.json()).templates });
+    } catch (caught) { setHistoryNotice(caught instanceof Error ? caught.message : "Export could not finish."); }
+    finally { setHistoryBusy(false); }
+  }
+
   return (
     <LookProvider>
     <LookRoot className={`ohf bo ${fontClassName}`} style={{ "--ohf-grain": GRAIN_URI } as React.CSSProperties}>
@@ -674,7 +683,15 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
             onError={setError}
             onGenerate={runGenerate}
             notice={
-              deleted && (
+              CLOUD_HISTORY && view === "assets" ? (
+                <div className="ohf-history-tools">
+                  <button type="button" onClick={() => { tracked.current.clear(); syncHistory(); }}>Sync history</button>
+                  {cursor && <button type="button" onClick={() => void refreshHistory(cursor).catch(caught => setHistoryNotice(caught.message))}>Load older</button>}
+                  {legacy.length > 0 && <button type="button" disabled={historyBusy} onClick={() => void importLegacy()}>Import browser history</button>}
+                  <button type="button" disabled={historyBusy} onClick={() => void exportAllHistory()}>Export history and templates</button>
+                  {historyNotice && <span role="status">{historyNotice}</span>}
+                </div>
+              ) : deleted && (
                 <UndoBar
                   records={deleted}
                   onUndo={restoreDeleted}
@@ -693,6 +710,19 @@ export function OpenHiggsfieldApp({ fontClassName = "" }: { fontClassName?: stri
             onClose={() => setViewerId(null)}
             onReuse={() => retry(viewerItem)}
             onFavorite={() => toggleFavorite(viewerItem)}
+            onKeepForever={CLOUD_HISTORY && !viewerItem.keepForever ? async () => {
+              await changeManagedMedia(viewerItem.id, "POST");
+              syncHistory();
+            } : undefined}
+            onRemoveManaged={CLOUD_HISTORY && viewerItem.managedBytes ? async () => {
+              if (!window.confirm(`Delete the managed copy${viewerItem.keepForever ? " marked Keep Forever" : ""}? The history and provider link will be retained.`)) return;
+              await changeManagedMedia(viewerItem.id, "DELETE");
+              syncHistory();
+            } : undefined}
+            onArchive={CLOUD_HISTORY ? () => {
+              if (!window.confirm("Confirm that you have a complete local copy of this media.")) return;
+              void updateHistory("archived", [viewerItem.id], true).then(syncHistory).catch(caught => setError(caught.message));
+            } : undefined}
             /* The viewer is released along with the run, so undoing the
                delete restores it to the grid and not back over the studio. */
             onDelete={() => {

@@ -16,9 +16,13 @@ import { createPlatformClient, PlatformError } from "./platform";
 import type { StatusResult } from "./platform";
 import { toPlatform } from "./to-platform";
 import { getStudioContext } from "./studio-context";
+import { countSetting, durationBadge, metaOf, ratioToCss } from "../openhiggsfield/data";
+import { draftOf, failedRows, runningRows, terminalRows } from "../openhiggsfield/run-records";
+import { finalizeHistory, insertHistory, pendingHistory, providerUrl } from "../../worker/cloud-history.mjs";
+import { copyManagedMedia, storageSettings } from "../../worker/managed-storage.mjs";
 import {
-  acceptGeneration, beginGeneration, checkRequestOwner, recordGenerationStatus,
-  recordUploadRequest, rejectGeneration,
+  acceptGeneration, beginGeneration, recordGenerationStatus,
+  recordUploadRequest, rejectGeneration, TERMINAL_STATUSES,
 } from "../../worker/statistics.mjs";
 
 export async function savePlatformCredentials(data: unknown) {
@@ -68,7 +72,7 @@ export async function createMediaUpload(contentType: string) {
   }
 }
 
-export async function submitGeneration(plane: GenerationPlane) {
+export async function submitGeneration(plane: GenerationPlane, operationId?: string) {
   const model = getModel(plane.model);
   const parsed: GenerationPlane = {
     ...plane,
@@ -78,16 +82,36 @@ export async function submitGeneration(plane: GenerationPlane) {
   const studio = await getStudioContext();
   const client = createPlatformClient(await readCredentials());
   if (!studio) return client.submit(path, body);
-  const id = await beginGeneration(studio.db, studio.user, model);
+  const prompt = parsed.prompt.text.trim();
+  if (new TextEncoder().encode(prompt).length > 16000) throw new Error("Use a prompt under 16 KB.");
+  const createdAt = Date.now();
+  const operation = operationId && /^[0-9a-f-]{36}$/i.test(operationId) ? operationId : crypto.randomUUID();
+  const id = await beginGeneration(studio.db, studio.user, model, createdAt, `${studio.user.id}:${operation}`);
+  if (!id) {
+    const existing = await studio.db.prepare("SELECT request_id FROM studio_generations WHERE id = ? AND owner_id = ?")
+      .bind(`${studio.user.id}:${operation}`, studio.user.id).first<{ request_id: string | null }>();
+    if (!existing) throw new Error("Too many generation requests. Wait a minute and try again.");
+    if (!existing.request_id) throw new Error("This submission is already recorded. Check Cloud History for its status.");
+    return { requestId: existing.request_id, status: "queued", statusUrl: "", cancelUrl: "" };
+  }
+  const draft = { surface: model.surface, modelId: model.id, modelLabel: model.label, prompt,
+    ratio: ratioToCss(parsed.settings.aspectRatio, model.surface === "image" ? "4 / 3" : "16 / 9"),
+    meta: metaOf(model, parsed.settings), badge: model.surface === "video" ? durationBadge(parsed.settings) : undefined,
+    settings: parsed.settings, createdAt };
   let queued;
   try {
-    queued = await client.submit(path, body, id);
+    queued = await client.submit(path, body, operation);
   } catch (caught) {
     const definitive = caught instanceof PlatformError && caught.status >= 400 && caught.status < 500 && caught.status !== 408;
     await rejectGeneration(studio.db, id, definitive);
+    await insertHistory(studio.db, studio.user.id, failedRows(operation, 1, draft, definitive
+      ? "Higgsfield rejected this request." : "Submission could not be confirmed. Check Higgsfield before trying again.")[0]).run();
     throw caught;
   }
-  await acceptGeneration(studio.db, id, queued.requestId);
+  const native = countSetting(model);
+  const count = native ? Math.min(8, Math.max(1, Number(parsed.settings[native.key]) || 1)) : 1;
+  await acceptGeneration(studio.db, id, queued.requestId,
+    runningRows(queued.requestId, count, draft).map(row => insertHistory(studio.db, studio.user.id, row)));
   return queued;
 }
 
@@ -102,10 +126,31 @@ export async function getGenerationStatuses(data: unknown): Promise<StatusResult
   return Promise.all(
     requestIds.map(async (requestId): Promise<StatusResult> => {
       try {
-        if (studio && !(await checkRequestOwner(studio.db, studio.user.id, requestId))) {
-          return { requestId, error: "Anda tidak memiliki akses ke permintaan ini." };
+        if (studio) {
+          const known = await studio.db.prepare(`SELECT owner_id FROM studio_generations WHERE request_id = ?
+            UNION ALL SELECT owner_id FROM cloud_history WHERE owner_id = ? AND request_id = ? LIMIT 1`)
+            .bind(requestId, studio.user.id, requestId).first<{ owner_id: string }>();
+          if (known?.owner_id !== studio.user.id) return { requestId, error: "This request is unavailable in your history." };
         }
         const status = await client.status(requestId);
+        if (studio && TERMINAL_STATUSES.includes(status.status)) {
+          if (status.requestId && status.requestId !== requestId) throw new Error("Unexpected provider request ID.");
+          const pending = await pendingHistory(studio.db, studio.user.id, requestId);
+          if (pending) {
+            const safe = { ...status, images: status.images?.filter(image => providerUrl(image.url)).slice(0, 8),
+              video: providerUrl(status.video?.url) ? status.video : undefined, error: undefined };
+            const rows = terminalRows(requestId, draftOf(pending), safe);
+            await finalizeHistory(studio.db, studio.user.id, requestId, rows);
+            if (safe.status === "completed" && (await storageSettings(studio.db)).mode !== "Free") {
+              const { env, waitUntil } = await import("cloudflare:workers");
+              waitUntil((async () => {
+                for (const row of rows.filter(item => item.status === "completed")) {
+                  await copyManagedMedia(studio.db, env, studio.user.id, row.id).catch(() => {});
+                }
+              })());
+            }
+          }
+        }
         if (studio) await recordGenerationStatus(studio.db, studio.user.id, requestId, status);
         return { requestId, status };
       } catch (caught) {
@@ -139,13 +184,13 @@ async function readCredentials() {
 function parseRequestIds(data: unknown): string[] {
   const payload = asObject(data, "Invalid status payload");
   const requestIds = payload.requestIds;
-  if (!Array.isArray(requestIds) || requestIds.length === 0) {
+  if (!Array.isArray(requestIds) || requestIds.length === 0 || requestIds.length > 120) {
     throw new Error("Invalid request ids");
   }
-  return requestIds.map((requestId) => {
+  return [...new Set(requestIds.map((requestId) => {
     if (typeof requestId !== "string" || !requestId) throw new Error("Invalid request id");
     return requestId;
-  });
+  }))];
 }
 
 function asObject(data: unknown, message: string): Record<string, unknown> {

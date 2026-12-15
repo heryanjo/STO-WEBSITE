@@ -15,6 +15,27 @@
       "when": 1797050053114,
       "tag": "0001_rich_longshot",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797323988856,
+      "tag": "0002_unique_the_fallen",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797324143187,
+      "tag": "0003_condemned_earthquake",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797324537072,
+      "tag": "0004_familiar_carlie_cooper",
+      "breakpoints": true
     }
   ]
 }

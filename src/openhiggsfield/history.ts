@@ -25,6 +25,13 @@ export interface RunRecord {
   createdAt: number;
   /** Kept deliberately: shows in the Favorites scope and outlives the cap. */
   favorite?: boolean;
+  archived?: boolean;
+  expiresAt?: number;
+  updatedAt?: number;
+  provider?: string;
+  storage?: string;
+  managedBytes?: number | null;
+  keepForever?: boolean;
   /** Resolved catalog settings this run was submitted with, so reuse can
       restore the dials and not just the words. Absent on pre-existing records. */
   settings?: Record<string, unknown>;

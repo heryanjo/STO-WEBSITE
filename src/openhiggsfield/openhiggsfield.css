@@ -3734,3 +3734,24 @@ a.ohf-btn-solid {
     display: none;
   }
 }
+.ohf-history-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+  margin-bottom: .5rem;
+  padding: .5rem;
+  background: var(--s2);
+  border: 1px solid var(--line-2);
+  border-radius: .75rem;
+}
+.ohf-history-tools button {
+  padding: .4rem .6rem;
+  min-height: 44px;
+  color: var(--tx);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.ohf-history-tools button:focus-visible { outline: 2px solid currentColor; }
+.ohf-history-tools button:disabled { cursor: not-allowed; opacity: .65; }

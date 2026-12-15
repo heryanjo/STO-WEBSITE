@@ -26,22 +26,22 @@ const EMPTY: Record<GalleryView, { title: string; accent?: string; hint: string 
   image: {
     title: "Every image starts with a",
     accent: "sentence.",
-    hint: "Describe a subject below, pick a model, press Generate. Every finished run stays in this browser.",
+    hint: "Describe a subject below, pick a model, and press Generate.",
   },
   video: {
     title: "Every shot starts with a",
     accent: "sentence.",
-    hint: "Describe the shot below, pick a model, press Generate. Every finished run stays in this browser.",
+    hint: "Describe the shot below, pick a model, and press Generate.",
   },
   assets: {
     title: "Nothing generated",
     accent: "yet.",
-    hint: "Image and video runs both land in this grid and stay in this browser.",
+    hint: "Your image and video runs appear here.",
   },
   favorites: {
     title: "Nothing kept",
     accent: "yet.",
-    hint: "Hover a run and press its heart to keep it here. Kept runs stay put when older ones age out of the history.",
+    hint: "Select the heart on a run to add it to Favorites.",
   },
 };
 
@@ -135,7 +135,7 @@ const Tile = memo(function Tile({
   onDelete: (item: RunRecord) => void;
 }) {
   const delay = `${Math.min(index * 0.035, 0.28).toFixed(3)}s`;
-  const poster = item.urls[0];
+  const poster = item.expiresAt && item.expiresAt <= Date.now() ? undefined : item.urls[0];
   const videoRef = useRef<HTMLVideoElement>(null);
   /* The keep beat is driven from the click, never from mount: a CSS animation
      bound to the saved state alone would re-fire on every scope switch. */
