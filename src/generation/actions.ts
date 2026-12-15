@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { getModel, parseSettings } from "./catalog";
 import type { GenerationPlane } from "./catalog/types";
@@ -12,23 +12,60 @@ import {
   encodeCredentials,
   parseCredentialInput,
 } from "./credentials";
-import { createPlatformClient } from "./platform";
+import { createPlatformClient, PlatformError } from "./platform";
 import type { StatusResult } from "./platform";
 import { toPlatform } from "./to-platform";
+import { getStudioContext } from "./studio-context";
+import {
+  acceptGeneration, beginGeneration, checkRequestOwner, recordGenerationStatus,
+  recordUploadRequest, rejectGeneration,
+} from "../../worker/statistics.mjs";
 
 export async function savePlatformCredentials(data: unknown) {
-  const { apiKey } = parseCredentialInput(data);
+  await getStudioContext();
+  let credentials: ReturnType<typeof parseCredentialInput>;
+  try {
+    credentials = parseCredentialInput(data);
+  } catch {
+    return { error: "Paste the complete API key copied from open.higgsfield.ai without spaces." };
+  }
   const jar = await cookies();
-  jar.set(PLATFORM_KEY_COOKIE, encodeCredentials(apiKey), PLATFORM_KEY_COOKIE_OPTIONS);
+  jar.set(await platformCookieName(), encodeCredentials(credentials.apiKey), PLATFORM_KEY_COOKIE_OPTIONS);
+  return { error: null };
 }
 
 export async function clearPlatformCredentials() {
+  await getStudioContext();
   const jar = await cookies();
-  jar.set(PLATFORM_KEY_COOKIE, "", { ...PLATFORM_KEY_COOKIE_OPTIONS, maxAge: 0 });
+  jar.set(await platformCookieName(), "", { ...PLATFORM_KEY_COOKIE_OPTIONS, maxAge: 0 });
 }
 
 export async function hasPlatformCredentials() {
   return (await readStoredCredentials()) !== null;
+}
+
+export async function createMediaUpload(contentType: string) {
+  const allowedTypes = [
+    "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif",
+    "video/mp4", "audio/wav", "audio/x-wav",
+  ];
+  if (!allowedTypes.includes(contentType)) {
+    return { error: "Choose a JPEG, PNG, WebP, GIF, MP4 or WAV file." };
+  }
+  try {
+    const studio = await getStudioContext();
+    const upload = await createPlatformClient(await readCredentials()).createUpload(contentType);
+    if (studio) await recordUploadRequest(studio.db, studio.user.id, contentType);
+    return { upload };
+  } catch (caught) {
+    if (caught instanceof MissingCredentialsError) {
+      return { error: "Connect your Higgsfield API key before uploading." };
+    }
+    if (caught instanceof PlatformError) {
+      return { error: `Higgsfield could not prepare the upload (${caught.status}). Check your API key and try again.` };
+    }
+    return { error: "Could not prepare the upload. Please try again." };
+  }
 }
 
 export async function submitGeneration(plane: GenerationPlane) {
@@ -38,7 +75,20 @@ export async function submitGeneration(plane: GenerationPlane) {
     settings: parseSettings(model, plane.settings),
   };
   const { path, body } = toPlatform(parsed);
-  return createPlatformClient(await readCredentials()).submit(path, body);
+  const studio = await getStudioContext();
+  const client = createPlatformClient(await readCredentials());
+  if (!studio) return client.submit(path, body);
+  const id = await beginGeneration(studio.db, studio.user, model);
+  let queued;
+  try {
+    queued = await client.submit(path, body, id);
+  } catch (caught) {
+    const definitive = caught instanceof PlatformError && caught.status >= 400 && caught.status < 500 && caught.status !== 408;
+    await rejectGeneration(studio.db, id, definitive);
+    throw caught;
+  }
+  await acceptGeneration(studio.db, id, queued.requestId);
+  return queued;
 }
 
 /** Every request in flight, answered in one round trip. Next dispatches server
@@ -47,11 +97,17 @@ export async function submitGeneration(plane: GenerationPlane) {
     genuinely parallel. */
 export async function getGenerationStatuses(data: unknown): Promise<StatusResult[]> {
   const requestIds = parseRequestIds(data);
+  const studio = await getStudioContext();
   const client = createPlatformClient(await readCredentials());
   return Promise.all(
     requestIds.map(async (requestId): Promise<StatusResult> => {
       try {
-        return { requestId, status: await client.status(requestId) };
+        if (studio && !(await checkRequestOwner(studio.db, studio.user.id, requestId))) {
+          return { requestId, error: "Anda tidak memiliki akses ke permintaan ini." };
+        }
+        const status = await client.status(requestId);
+        if (studio) await recordGenerationStatus(studio.db, studio.user.id, requestId, status);
+        return { requestId, status };
       } catch (caught) {
         return { requestId, error: caught instanceof Error ? caught.message : String(caught) };
       }
@@ -61,7 +117,15 @@ export async function getGenerationStatuses(data: unknown): Promise<StatusResult
 
 async function readStoredCredentials() {
   const jar = await cookies();
-  return decodeCredentials(jar.get(PLATFORM_KEY_COOKIE)?.value);
+  return decodeCredentials(jar.get(await platformCookieName())?.value);
+}
+
+async function platformCookieName() {
+  if (process.env.NEXT_PUBLIC_STO_SITES !== "1") return PLATFORM_KEY_COOKIE;
+  const user = (await headers()).get("oai-authenticated-user-id");
+  if (!user) throw new Error("Sign in to use a platform key.");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(user));
+  return PLATFORM_KEY_COOKIE + "_" + Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
 
 async function readCredentials() {

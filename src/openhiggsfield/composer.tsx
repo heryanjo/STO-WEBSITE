@@ -17,6 +17,7 @@ import { ArrowUpIcon, CaretDownIcon, CloseIcon, MinusIcon, PlusIcon, WarningIcon
 import { MediaStrip, useMediaTray } from "./media-tray";
 import { ModelIcon, modelIconSrc } from "./model-icon";
 import { ModelPicker } from "./model-picker";
+import { PromptTemplates } from "./prompt-templates";
 import { SettingPill, SettingPopover } from "./settings";
 
 /* Overlay ids: the two fixed panels, or one setting addressed by its catalog
@@ -87,6 +88,7 @@ export function Composer({
   const tray = useMediaTray(model, onError);
 
   const [overlay, setOverlay] = useState<string | null>(null);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [anchor, setAnchor] = useState({ x: 0, y: 0 });
   const [shortcut, setShortcut] = useState<string | null>(null);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -226,6 +228,14 @@ export function Composer({
         }
       >
         {notice}
+        {templatesOpen && (
+          <PromptTemplates prompt={prompt.text} onClose={() => setTemplatesOpen(false)}
+            onUse={text => {
+              prompt.setText(text);
+              setTemplatesOpen(false);
+              requestAnimationFrame(() => promptRef.current?.focus());
+            }} />
+        )}
 
         {error && (
           <div className="ohf-alert" role="alert">
@@ -325,6 +335,10 @@ export function Composer({
                   }
                 }}
               />
+              {process.env.NEXT_PUBLIC_STO_SITES === "1" && (
+                <button type="button" className="ohf-ctl" aria-haspopup="dialog"
+                  onClick={() => {setOverlay(null); setTemplatesOpen(true);}}>Templates</button>
+              )}
             </div>
 
             <div className="ohf-composer-row">

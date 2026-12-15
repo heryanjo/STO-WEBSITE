@@ -26,7 +26,7 @@ export function decodeCredentials(raw: string | undefined): { apiKey: string } |
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     const apiKey = (parsed as { apiKey?: unknown }).apiKey;
     if (typeof apiKey !== "string" || !apiKey.trim()) return null;
-    return { apiKey: requireIdAndSecret(apiKey.trim()) };
+    return { apiKey: normalizeApiKey(apiKey) };
   } catch {
     return null;
   }
@@ -39,17 +39,17 @@ export function parseCredentialInput(data: unknown): { apiKey: string } {
   const record = data as { apiKey?: unknown; api_key?: unknown };
   const apiKey = record.apiKey ?? record.api_key;
   if (typeof apiKey !== "string" || !apiKey.trim()) throw new Error("Enter an API key");
-  return { apiKey: requireIdAndSecret(apiKey.trim()) };
+  return { apiKey: normalizeApiKey(apiKey) };
 }
 
 export function toAuthorizationHeader(apiKey: string): string {
-  return `Key ${requireIdAndSecret(apiKey)}`;
+  return `Key ${normalizeApiKey(apiKey)}`;
 }
 
-function requireIdAndSecret(apiKey: string): string {
-  const colon = apiKey.indexOf(":");
-  if (colon <= 0 || colon === apiKey.length - 1) {
-    throw new Error("API key must be id:secret");
+function normalizeApiKey(apiKey: string): string {
+  const key = apiKey.trim();
+  if (!key || /\s/.test(key)) {
+    throw new Error("Paste the complete API key copied from open.higgsfield.ai without spaces.");
   }
-  return apiKey;
+  return key;
 }

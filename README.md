@@ -102,6 +102,20 @@ Each generate is one object: `{ model, prompt, media, settings }`.
 
 ## Getting started
 
+### Sites edition
+
+The Sites build protects the studio, generation actions and upload endpoint with ChatGPT sign-in.
+Open **Templates** beside the prompt, select **New template**, give it a name, and save.
+**Use prompt** copies the text into the current image or video composer for editing before generation.
+Templates are private to the signed-in account and persist in D1 across devices.
+The original gallery and unsaved composer drafts still use browser storage.
+
+For a local Sites preview, run `npm ci`, `npm run db:local`, and `npm run dev:sites`.
+The dev server provides a local test identity on loopback. For production, run
+`npm run build:sites` and deploy the resulting Worker and migration through Sites.
+Hosted identity headers are supplied by the Sites gateway. Serve this build through
+that gateway in production. The existing Next.js commands below run the standalone edition.
+
 ```bash
 npm install
 npm run dev         # http://localhost:3000
